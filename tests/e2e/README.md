@@ -22,8 +22,8 @@ npm run e2e
 A run takes about three minutes. Every test adds its own member, so the suite
 can run again without a reset.
 
-Tests marked `test.fail()` document known issues: they pass as long as the
-issue exists and fail once it is fixed, the marker is then removed.
+A failing test is a known issue that is not fixed yet: the tests describe the
+intended behaviour and are not marked as expected failures.
 
 ## How it works
 
