@@ -761,7 +761,18 @@ class Gateway extends MeprBaseRealGateway {
 			<form action="" method="post" id="payment-form" class="mepr-form" novalidate>
 				<input type="hidden" name="mepr_process_payment_form" value="Y"/>
 				<input type="hidden" name="mepr_transaction_id" value="<?php echo \esc_attr( (string) $txn_id ); ?>"/>
-				<input type="hidden" name="pronamic_pay_memberpress_pay" value="1"/>
+				<?php
+
+				/**
+				 * Checkout token, MemberPress requires it to process the
+				 * payment form for a visitor that is not logged in.
+				 *
+				 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprCheckoutCtrl.php#L1093-L1105
+				 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprArtificialGateway.php#L643
+				 */
+				MeprTransactionsHelper::checkout_token_field( $txn );
+
+				?>
 
 				<div class="mepr_spacer">&nbsp;</div>
 
