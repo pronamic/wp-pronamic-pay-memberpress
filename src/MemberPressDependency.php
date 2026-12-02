@@ -25,6 +25,7 @@ class MemberPressDependency extends Dependency {
 	 * @link
 	 * @return bool True if dependency is met, false otherwise.
 	 */
+	#[\Override]
 	public function is_met() {
 		if ( ! \defined( '\MEPR_VERSION' ) ) {
 			return false;

@@ -46,7 +46,7 @@
 			"automattic/jetpack-autoloader": true
 		},
 		"platform": {
-			"php": "8.2"
+			"php": "8.3"
 		},
 		"wp-slug": "pronamic-pay-memberpress",
 		"platform-check": false
@@ -59,7 +59,7 @@
 		}
 	},
 	"require": {
-		"php": ">=8.2",
+		"php": ">=8.3",
 		"automattic/jetpack-autoloader": "^5.0 || ^6.0",
 		"composer/installers": "^2.3",
 		"pronamic/wp-number": "^1.4",

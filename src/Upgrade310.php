@@ -39,6 +39,7 @@ class Upgrade310 extends Upgrade {
 	 *
 	 * @return void
 	 */
+	#[\Override]
 	public function execute() {
 		\as_enqueue_async_action( 'pronamic_pay_memberpress_upgrade_3_1_0', [], 'pronamic-pay' );
 	}
