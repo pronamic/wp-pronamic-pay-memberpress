@@ -44,12 +44,8 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: intl
-          coverage: ${{ matrix.php == '8.2' && 'xdebug' || 'none' }}
+          coverage: none
 
       - run: composer install --prefer-dist --no-progress
 
-      - if: matrix.php != '8.2'
-        run: composer run-script phpunit
-
-      - if: matrix.php == '8.2'
-        run: composer run-script coverage
+      - run: composer run-script phpunit
