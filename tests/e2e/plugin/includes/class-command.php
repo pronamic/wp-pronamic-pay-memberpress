@@ -555,7 +555,7 @@ class Command {
 		global $wpdb;
 
 		$user_ids = \array_map(
-			'intval',
+			intval( ... ),
 			\get_users(
 				[
 					'meta_key' => '_pronamic_pay_memberpress_e2e', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key

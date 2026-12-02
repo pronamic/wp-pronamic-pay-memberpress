@@ -469,8 +469,8 @@ function get_state( $user_id ) {
 		ARRAY_A
 	);
 
-	$subscription_ids = \array_map( 'intval', \wp_list_pluck( $subscriptions, 'id' ) );
-	$transaction_ids  = \array_map( 'intval', \wp_list_pluck( $transactions, 'id' ) );
+	$subscription_ids = \array_map( intval( ... ), \wp_list_pluck( $subscriptions, 'id' ) );
+	$transaction_ids  = \array_map( intval( ... ), \wp_list_pluck( $transactions, 'id' ) );
 
 	// MemberPress events.
 	$subscription_ids_sql = \implode( ',', [] === $subscription_ids ? [ 0 ] : $subscription_ids );
@@ -515,7 +515,7 @@ function get_state( $user_id ) {
 				'memberpress_subscription_id' => $subscription_id,
 				'status'                      => $subscription->get_status(),
 				'payment_method'              => $subscription->get_payment_method(),
-				'next_payment_date'           => null === $next_payment_date ? null : $next_payment_date->format( 'Y-m-d' ),
+				'next_payment_date'           => $next_payment_date?->format( 'Y-m-d' ),
 				'notes'                       => get_notes( (int) $subscription->get_id() ),
 			];
 		}
@@ -585,5 +585,5 @@ function get_notes( $post_id ) {
 		)
 	);
 
-	return \array_map( 'wp_strip_all_tags', $notes );
+	return \array_map( wp_strip_all_tags( ... ), $notes );
 }
