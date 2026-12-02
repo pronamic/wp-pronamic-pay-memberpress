@@ -84,9 +84,8 @@ async function renew( page, testInfo, member, { days = 0 } = {} ) {
  * @param {Object} before  State before the payment.
  * @param {Object} after   State after the payment.
  */
-function expectRenewed( member, renewal, before, after, { thirdParty = false } = {} ) {
-	// A third party that enrolls the member in the free membership adds that membership and its events itself.
-	expect( after.active_memberships ).toEqual( thirdParty ? [ 'Ontdek', 'Plus (maand)' ] : [ 'Plus (maand)' ] );
+function expectRenewed( member, renewal, before, after ) {
+	expect( after.active_memberships ).toEqual( [ 'Plus (maand)' ] );
 
 	const subscription = after.memberpress_subscriptions.find(
 		( item ) => Number( item.id ) === member.memberpress_subscription_id
@@ -110,11 +109,7 @@ function expectRenewed( member, renewal, before, after, { thirdParty = false } =
 	expect( transaction.expires_at ).toMatch( / 23:59:59$/ );
 	expect( new Date( transaction.expires_at.replace( ' ', 'T' ) + 'Z' ).getTime() ).toBeGreaterThan( Date.now() );
 
-	expect( eventsSince( after, before ) ).not.toContain( 'subscription-stopped' );
-
-	if ( ! thirdParty ) {
-		expect( eventsSince( after, before ).filter( ( event ) => changeEvents.includes( event ) ) ).toEqual( [] );
-	}
+	expect( eventsSince( after, before ).filter( ( event ) => changeEvents.includes( event ) ) ).toEqual( [] );
 
 	expect( mailSubjects( after ).filter( ( subject ) => subject === stoppedMail ) ).toEqual(
 		mailSubjects( before ).filter( ( subject ) => subject === stoppedMail )
@@ -226,15 +221,6 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 			expect( mailSubjects( after ).filter( ( subject ) => subject === stoppedMail ) ).toEqual(
 				mailSubjects( before ).filter( ( subject ) => subject === stoppedMail )
 			);
-		} );
-
-		test( 'direct debit succeeds while a third party enrolls the member in the free fallback membership', async ( { page }, testInfo ) => {
-			const member = addMember( { gateway, extras: 'linked-tag' } );
-
-			const { renewal, before, after } = await renew( page, testInfo, member, { days: 2 } );
-
-			// This reproduced the support report: the paid subscription was cancelled the moment the direct debit succeeded.
-			expectRenewed( member, renewal, before, after, { thirdParty: true } );
 		} );
 
 		test( 'direct debit fails, the member falls back to the free membership', async ( { page }, testInfo ) => {

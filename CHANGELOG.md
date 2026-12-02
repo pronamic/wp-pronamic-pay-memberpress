@@ -12,6 +12,12 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 - Requires PHP 8.3 or higher.
 - Modernized code with Rector to PHP 8.3.
 
+### Fixed
+
+- Fixed the upgrade and downgrade logic of MemberPress running for every renewal payment, it now only runs for the first payment. A renewal payment no longer cancels another subscription of the member in the same group ([#55](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/55)).
+- Fixed the upgrade or downgrade notice being sent twice for the first payment of a subscription.
+- Fixed the "automatic payments stopped" email being sent when MemberPress cancels the old subscription of an upgrade or downgrade silently.
+
 ## [4.11.2] - 2026-11-02
 
 ### Composer

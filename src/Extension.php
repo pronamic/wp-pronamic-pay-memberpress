@@ -550,9 +550,11 @@ class Extension extends AbstractPluginIntegration {
 				$memberpress_transaction->txn_type  = MeprTransaction::$payment_str;
 				$memberpress_transaction->status    = MeprTransaction::$complete_str;
 
-				$this->process_transition( $memberpress_transaction, $memberpress_gateway );
-
-				$memberpress_transaction->store();
+				/**
+				 * A follow-up payment renews an existing subscription, it is
+				 * not a signup, upgrade or downgrade.
+				 */
+				$is_follow_up_payment = ( 'recurring' === $payment->get_meta( 'mollie_sequence_type' ) );
 
 				/**
 				 * MemberPress subscription.
@@ -561,10 +563,27 @@ class Extension extends AbstractPluginIntegration {
 				 */
 				$memberpress_subscription = $memberpress_transaction->subscription();
 
+				/**
+				 * The upgrade and downgrade logic of MemberPress cancels the
+				 * old subscription of the member in the group. As in the
+				 * gateways of MemberPress it runs for the first payment only
+				 * and once: for the subscription, or for the transaction of
+				 * a one-time payment.
+				 *
+				 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseRealGateway.php#L191-L358
+				 */
+				if ( ! $is_follow_up_payment && ! $memberpress_subscription instanceof MeprSubscription ) {
+					$this->process_transition( $memberpress_transaction, $memberpress_gateway );
+				}
+
+				$memberpress_transaction->store();
+
 				if ( $memberpress_subscription instanceof MeprSubscription ) {
 					$memberpress_subscription->status = MeprSubscription::$active_str;
 
-					$this->process_transition( $memberpress_subscription, $memberpress_gateway );
+					if ( ! $is_follow_up_payment ) {
+						$this->process_transition( $memberpress_subscription, $memberpress_gateway );
+					}
 
 					$memberpress_subscription->store();
 				}
@@ -574,7 +593,7 @@ class Extension extends AbstractPluginIntegration {
 				 *
 				 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/lib/MeprUtils.php#L1361-L1390
 				 */
-				if ( 'recurring' !== $payment->get_meta( 'mollie_sequence_type' ) ) {
+				if ( ! $is_follow_up_payment ) {
 					MeprUtils::send_signup_notices( $memberpress_transaction );
 				}
 
