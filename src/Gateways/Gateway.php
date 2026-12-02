@@ -955,7 +955,7 @@ class Gateway extends MeprBaseRealGateway {
 	 * @param mixed $value Value to validate.
 	 * @return numeric-string|null Returns the validated numeric-string value or null if invalid.
 	 */
-	private function validate_minimum_amount( $value ) {
+	private function validate_minimum_amount( mixed $value ) {
 		if ( ! is_numeric( $value ) ) {
 			return null;
 		}

@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 use Rector\Config\RectorConfig;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
+use Rector\Php83\Rector\ClassMethod\AddOverrideAttributeToOverriddenMethodsRector;
 
 return RectorConfig::configure()
 	->withPaths(
@@ -26,6 +27,15 @@ return RectorConfig::configure()
 	->withSkip(
 		[
 			ClassPropertyAssignToConstructorPromotionRector::class,
+			/**
+			 * MemberPress is a third-party plugin, an `#[\Override]` attribute on
+			 * its gateway methods would cause a fatal error when MemberPress
+			 * removes or renames a parent method.
+			 */
+			AddOverrideAttributeToOverriddenMethodsRector::class => [
+				__DIR__ . '/gateways',
+				__DIR__ . '/src/Gateways/Gateway.php',
+			],
 		]
 	)
 	->withTypeCoverageLevel( 0 );

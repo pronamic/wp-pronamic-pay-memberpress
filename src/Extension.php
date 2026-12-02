@@ -69,6 +69,7 @@ class Extension extends AbstractPluginIntegration {
 	/**
 	 * Setup.
 	 */
+	#[\Override]
 	public function setup() {
 		\add_filter( 'pronamic_subscription_source_description_memberpress_subscription', $this->subscription_source_description( ... ), 10, 2 );
 		\add_filter( 'pronamic_payment_source_description_memberpress_transaction', $this->source_description( ... ), 10, 2 );

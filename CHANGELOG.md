@@ -9,6 +9,8 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 ### Changed
 
 - Changed text domain from `pronamic_ideal` to `pronamic-pay-memberpress`.
+- Requires PHP 8.3 or higher.
+- Modernized code with Rector to PHP 8.3.
 
 ## [4.11.2] - 2026-11-02
 

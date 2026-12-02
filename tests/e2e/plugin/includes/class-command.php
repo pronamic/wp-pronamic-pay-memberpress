@@ -79,7 +79,7 @@ class Command {
 
 		WP_CLI::log( 'Seeding the base data…' );
 
-		seed_base( [ WP_CLI::class, 'log' ] );
+		seed_base( WP_CLI::log( ... ) );
 
 		$total = (int) ( $assoc_args['members'] ?? 30 );
 
@@ -329,9 +329,7 @@ class Command {
 		}
 
 		$before = \array_map(
-			function ( $payment ) {
-				return $payment->get_id();
-			},
+			fn( $payment ) => $payment->get_id(),
 			$subscription->get_payments()
 		);
 

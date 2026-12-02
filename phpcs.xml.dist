@@ -11,6 +11,8 @@
 	<exclude-pattern type="relative">^vendor/*</exclude-pattern>
 	<exclude-pattern type="relative">^wordpress/*</exclude-pattern>
 
+	<config name="testVersion" value="8.3-" />
+
 	<rule ref="PronamicWP">
 		<exclude name="WordPress.DB.SlowDBQuery.slow_db_query_meta_query" />
 
