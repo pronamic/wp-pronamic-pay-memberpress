@@ -91,7 +91,7 @@
 			"rsync --recursive --verbose --exclude-from=.distignore --exclude=/vendor/ ./ ./build/stage-1/",
 			"composer install --no-dev --prefer-dist --optimize-autoloader --working-dir=./build/stage-1/",
 			"rsync --recursive --delete --delete-excluded --verbose --exclude-from=.distignore ./build/stage-1/ ./build/pronamic-pay-memberpress/",
-			"vendor/bin/wp i18n make-pot ./build/pronamic-pay-memberpress/ --slug=pronamic-pay-memberpress",
+			"vendor/bin/wp i18n make-pot ./build/pronamic-pay-memberpress/ --slug=pronamic-pay-memberpress --headers='{\"Report-Msgid-Bugs-To\":\"https://github.com/pronamic/wp-pronamic-pay-memberpress/issues\"}'",
 			"vendor/bin/wp i18n make-mo ./build/pronamic-pay-memberpress/languages/",
 			"vendor/bin/wp dist-archive ./build/pronamic-pay-memberpress/ --plugin-dirname=pronamic-pay-memberpress --force"
 		],
