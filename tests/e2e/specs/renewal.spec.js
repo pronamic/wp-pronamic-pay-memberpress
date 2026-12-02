@@ -186,13 +186,15 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 
 			const renewal = wpJson( 'renew', member.memberpress_subscription_id );
 
+			await documentStep( page, testInfo, '1-pending', getState( member.user_id ) );
+
 			const result = wpJson( 'pay', renewal.pronamic_payment_id, '--status=failed' );
 
 			expect( result.pronamic_payment_status ).toBe( 'Failure' );
 
 			const state = getState( member.user_id );
 
-			await documentStep( page, testInfo, '1-failed', state );
+			await documentStep( page, testInfo, '2-failed', state );
 
 			expect( state.active_memberships ).toEqual( [ 'Ontdek' ] );
 			expect( state.pronamic_subscriptions[ 0 ].status ).toBe( 'On Hold' );

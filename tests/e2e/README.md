@@ -76,11 +76,19 @@ the result.
 
 ## Screenshots and videos
 
+- `artifacts/screenshots/<test>/timeline.md`: what changed for the member at
+  each step: statuses, expiry dates, events, notes and emails. Lines that
+  start with `WARNING` take a paid membership away (a cancelled subscription,
+  an expiry date in the past, the "automatic payments stopped" email). That
+  is intended in the upgrade, downgrade and cancellation tests and a defect
+  in a renewal.
 - `artifacts/screenshots/<test>/<step>-<screen>.png`: the MemberPress
   subscriptions and transactions of the member and the Pronamic Pay
   subscription, at each documented step.
 - `artifacts/test-results/<test>/video.webm` and `trace.zip`.
-- `artifacts/report/`: the HTML report.
+- `artifacts/report/`: the HTML report, `npm run e2e:report` opens it. Each
+  test lists its steps with the changes, the state as JSON, the screenshots,
+  the video and the trace.
 
 ## Limits
 

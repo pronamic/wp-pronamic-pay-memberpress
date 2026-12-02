@@ -46,11 +46,13 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 
 			const member = addMember( { gateway } );
 
+			await documentStep( page, testInfo, '1-monthly', getState( member.user_id ) );
+
 			wpJson( 'signup', member.user_id, 'plus-year', `--gateway=${ gateway }` );
 
 			const state = getState( member.user_id );
 
-			await documentStep( page, testInfo, '1-upgraded', state );
+			await documentStep( page, testInfo, '2-upgraded', state );
 
 			const subjects = mailSubjects( state );
 
@@ -61,11 +63,13 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 		test( 'downgrade to the free membership cancels the paid subscription', async ( { page }, testInfo ) => {
 			const member = addMember( { gateway } );
 
+			await documentStep( page, testInfo, '1-paid-membership', getState( member.user_id ) );
+
 			wpJson( 'free', member.user_id );
 
 			const state = getState( member.user_id );
 
-			await documentStep( page, testInfo, '1-downgraded', state );
+			await documentStep( page, testInfo, '2-downgraded', state );
 
 			expect( state.active_memberships ).toEqual( [ 'Ontdek' ] );
 			expect( state.memberpress_subscriptions[ 0 ].status ).toBe( 'cancelled' );
@@ -75,13 +79,15 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 		test( 'cancellation by the member cancels both subscriptions and keeps access until the end of the period', async ( { page }, testInfo ) => {
 			const member = addMember( { gateway } );
 
+			await documentStep( page, testInfo, '1-paid-membership', getState( member.user_id ) );
+
 			const result = wpJson( 'cancel', member.memberpress_subscription_id );
 
 			expect( result.can_cancel ).toBe( true );
 
 			const state = getState( member.user_id );
 
-			await documentStep( page, testInfo, '1-cancelled', state );
+			await documentStep( page, testInfo, '2-cancelled', state );
 
 			expect( state.memberpress_subscriptions[ 0 ].status ).toBe( 'cancelled' );
 			expect( state.pronamic_subscriptions[ 0 ].status ).toBe( 'Cancelled' );
