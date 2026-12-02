@@ -165,6 +165,12 @@ class Command {
 	 * default: 0
 	 * ---
 	 *
+	 * [--first-payment=<status>]
+	 * : Mollie status of the first payment: paid, failed, expired or canceled.
+	 * ---
+	 * default: paid
+	 * ---
+	 *
 	 * @param array<int, string>    $args       Arguments.
 	 * @param array<string, string> $assoc_args Associative arguments.
 	 * @return void
@@ -210,6 +216,7 @@ class Command {
 
 		$signup_args = [
 			'limit_cycles' => (int) ( $assoc_args['limit-cycles'] ?? 0 ),
+			'status'       => $assoc_args['first-payment'] ?? 'paid',
 		];
 
 		$result = \array_merge( $result, signup( $user_id, $product_key, $gateway_key, $signup_date->getTimestamp(), $signup_args ) );

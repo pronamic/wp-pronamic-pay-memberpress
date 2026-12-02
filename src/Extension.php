@@ -12,6 +12,7 @@ namespace Pronamic\WordPress\Pay\Extensions\MemberPress;
 
 use MeprOptions;
 use MeprProduct;
+use MeprRequestErrors;
 use MeprSubscription;
 use MeprTransaction;
 use MeprUtils;
@@ -167,16 +168,18 @@ class Extension extends AbstractPluginIntegration {
 			case PaymentStatus::CANCELLED:
 			case PaymentStatus::EXPIRED:
 			case PaymentStatus::FAILURE:
+				/**
+				 * Show the error on the membership page, so the customer
+				 * can check out again, as the PayPal Commerce gateway does.
+				 *
+				 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprPayPalCommerceGateway.php#L2155-L2161
+				 */
 				$product = $transaction->product();
 
-				$url = add_query_arg(
+				$url = MeprRequestErrors::keep(
+					'checkout',
 					[
-						'action'   => 'payment_form',
-						'txn'      => $transaction->trans_num,
-						'errors'   => [
-							__( 'Payment failed. Please try again.', 'pronamic-pay-memberpress' ),
-						],
-						'_wpnonce' => wp_create_nonce( 'mepr_payment_form' ),
+						__( 'Payment failed. Please try again.', 'pronamic-pay-memberpress' ),
 					],
 					$product->url()
 				);

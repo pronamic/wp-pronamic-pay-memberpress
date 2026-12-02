@@ -61,10 +61,11 @@ function wpJson( ...args ) {
  * @param {string} [options.product] Membership key.
  * @param {string} [options.extras]  Comma separated extras: old-sub, old-sub-due, fallback.
  * @param {number} [options.limitCycles]  Number of payments after which the subscription ends.
+ * @param {string} [options.firstPayment] Mollie status of the first payment: paid, failed, expired or canceled.
  * @return {Object} IDs.
  */
-function addMember( { gateway = 'generic', product = 'plus-month', extras = '', limitCycles = 0 } = {} ) {
-	const args = [ 'member', `--gateway=${ gateway }`, `--product=${ product }`, `--limit-cycles=${ limitCycles }` ];
+function addMember( { gateway = 'generic', product = 'plus-month', extras = '', limitCycles = 0, firstPayment = 'paid' } = {} ) {
+	const args = [ 'member', `--gateway=${ gateway }`, `--product=${ product }`, `--limit-cycles=${ limitCycles }`, `--first-payment=${ firstPayment }` ];
 
 	if ( extras ) {
 		args.push( `--with=${ extras }` );

@@ -288,7 +288,7 @@ function get_pronamic_subscription( $memberpress_subscription_id ) {
  * @param string               $product_key Membership key, see `get_product_definitions()`.
  * @param string               $gateway_key Payment method key, see `get_gateway_definitions()`.
  * @param int                  $timestamp   Signup timestamp, in the past to get a subscription that is due.
- * @param array<string, mixed> $args        Arguments: `limit_cycles`, the number of payments after which the subscription ends.
+ * @param array<string, mixed> $args        Arguments: `status`, the Mollie status of the first payment (default `paid`), and `limit_cycles`, the number of payments after which the subscription ends.
  * @return array<string, int|string|null>
  * @throws \Exception Throws exception if the base data is missing.
  */
@@ -358,8 +358,8 @@ function signup( $user_id, $product_key, $gateway_key, $timestamp, $args = [] ) 
 
 	$payment = Plugin::start_payment( $payment );
 
-	// The member pays at Mollie.
-	set_mollie_payment_status( (string) $payment->get_transaction_id(), 'paid' );
+	// The member pays at Mollie, or does not.
+	set_mollie_payment_status( (string) $payment->get_transaction_id(), (string) ( $args['status'] ?? 'paid' ) );
 
 	Plugin::update_payment( $payment, false );
 
@@ -372,6 +372,8 @@ function signup( $user_id, $product_key, $gateway_key, $timestamp, $args = [] ) 
 		'pronamic_payment_id'         => (int) $payment->get_id(),
 		'pronamic_subscription_id'    => null === $pronamic_subscription ? null : (int) $pronamic_subscription->get_id(),
 		'mollie_payment_id'           => $payment->get_transaction_id(),
+		'pronamic_payment_status'     => $payment->get_status(),
+		'redirect_url'                => $payment->get_return_redirect_url(),
 	];
 }
 
