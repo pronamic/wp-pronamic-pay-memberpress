@@ -250,5 +250,34 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 			expect( mailSubjects( state ).filter( ( subject ) => '** Your Transaction Failed' === subject ) ).toHaveLength( 1 );
 			expect( mailSubjects( state ) ).not.toContain( stoppedMail );
 		} );
+
+		test( 'a renewal on the renewal page is not a signup and leaves an older subscription alone', async ( { page }, testInfo ) => {
+			const member = addMember( { gateway, extras: 'old-sub' } );
+
+			// The member pays on the renewal page, the payment is not a direct debit.
+			const renewal = wpJson( 'renew', member.memberpress_subscription_id, '--manual' );
+
+			const before = getState( member.user_id );
+
+			await documentStep( page, testInfo, '1-open', before );
+
+			expect( wpJson( 'pay', renewal.pronamic_payment_id ).pronamic_payment_status ).toBe( 'Success' );
+
+			const after = getState( member.user_id );
+
+			await documentStep( page, testInfo, '2-paid', after );
+
+			expectRenewed( member, renewal, before, after );
+
+			const status = ( state ) =>
+				state.memberpress_subscriptions.find(
+					( item ) => Number( item.id ) === member.old_memberpress_subscription_id
+				).status;
+
+			expect( status( after ) ).toBe( status( before ) );
+
+			expect( mailSubjects( after ).length - mailSubjects( before ).length ).toBe( 1 );
+			expect( mailSubjects( after ).at( -1 ) ).toBe( '** Payment Receipt' );
+		} );
 	} );
 }

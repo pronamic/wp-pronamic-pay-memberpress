@@ -508,6 +508,28 @@ class Extension extends AbstractPluginIntegration {
 		}
 
 		/**
+		 * MemberPress subscription.
+		 *
+		 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/models/MeprTransaction.php#L605-L620
+		 */
+		$memberpress_subscription = $memberpress_transaction->subscription();
+
+		/**
+		 * A follow-up payment renews an existing subscription, it is not a
+		 * signup, upgrade or downgrade. The transaction of the first payment
+		 * is the first transaction of the MemberPress subscription, the
+		 * transactions of follow-up payments, automatic and manual renewals,
+		 * are created later.
+		 *
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/models/MeprSubscription.php#L2854-L2888
+		 */
+		$is_follow_up_payment = (
+			$memberpress_subscription instanceof MeprSubscription
+				&&
+			(int) $memberpress_subscription->first_txn_id !== (int) $memberpress_transaction->id
+		);
+
+		/**
 		 * Ok.
 		 */
 		switch ( $payment->get_status() ) {
@@ -520,13 +542,6 @@ class Extension extends AbstractPluginIntegration {
 				$memberpress_transaction->status   = MeprTransaction::$failed_str;
 
 				$memberpress_transaction->store();
-
-				/**
-				 * MemberPress subscription.
-				 *
-				 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/models/MeprTransaction.php#L605-L620
-				 */
-				$memberpress_subscription = $memberpress_transaction->subscription();
 
 				if ( $memberpress_subscription instanceof MeprSubscription ) {
 					$memberpress_subscription->expire_txns();
@@ -549,19 +564,6 @@ class Extension extends AbstractPluginIntegration {
 				$memberpress_transaction->trans_num = $payment->get_transaction_id();
 				$memberpress_transaction->txn_type  = MeprTransaction::$payment_str;
 				$memberpress_transaction->status    = MeprTransaction::$complete_str;
-
-				/**
-				 * A follow-up payment renews an existing subscription, it is
-				 * not a signup, upgrade or downgrade.
-				 */
-				$is_follow_up_payment = ( 'recurring' === $payment->get_meta( 'mollie_sequence_type' ) );
-
-				/**
-				 * MemberPress subscription.
-				 *
-				 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/models/MeprTransaction.php#L605-L620
-				 */
-				$memberpress_subscription = $memberpress_transaction->subscription();
 
 				/**
 				 * The upgrade and downgrade logic of MemberPress cancels the
