@@ -53,8 +53,3 @@ jobs:
 
       - if: matrix.php == '8.2'
         run: composer run-script coverage
-
-      - if: matrix.php == '8.2'
-        uses: codecov/codecov-action@v5
-        with:
-          files: build/logs/clover.xml
