@@ -15,7 +15,7 @@
 		"https://downloads.wordpress.org/plugin/wp-plugin-dependencies.zip"
 	],
 	"mappings": {
-		"wp-content/plugins/memberpress": "pronamic/memberpress#v1.12.15",
+		"wp-content/plugins/memberpress": "pronamic/memberpress#v1.14.4",
 		"wp-content/plugins/pronamic-pay-memberpress": ".",
 		"wp-content/plugins/pronamic-pay-memberpress-e2e": "./tests/e2e/plugin"
 	},

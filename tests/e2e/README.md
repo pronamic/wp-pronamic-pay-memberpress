@@ -97,5 +97,8 @@ the result.
   payment date. A direct debit that stays pending for days is simulated by
   starting the payment first and moving the MemberPress dates back after
   (`shift`).
-- `.wp-env.json` pins the MemberPress version, change the tag to test another
-  one.
+- `.wp-env.json` pins the MemberPress version. To test another one, change
+  the tag and run `composer update pronamic/memberpress` to get the same
+  version in `vendor`: that development dependency is part of the autoloader
+  of the working copy and its classes win from those of the MemberPress
+  plugin. The commands stop if the versions differ.

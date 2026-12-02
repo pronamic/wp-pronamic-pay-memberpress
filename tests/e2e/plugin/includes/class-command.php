@@ -42,6 +42,19 @@ class Command {
 		if ( ! \str_contains( $file, '/plugins/pronamic-pay-memberpress/' ) ) {
 			WP_CLI::error( 'The MemberPress integration is loaded from ' . $file . ' instead of the working copy. Activate the "Pronamic Pay MemberPress Add-On" plugin and check that `JETPACK_AUTOLOAD_DEV` is true.' );
 		}
+
+		/*
+		 * The development dependency `pronamic/memberpress` in `vendor` is
+		 * part of the autoloader of the working copy and can win from the
+		 * classes of the MemberPress plugin, both must be the same version.
+		 */
+		$file = (string) ( new \ReflectionClass( 'MeprTransaction' ) )->getFileName();
+
+		$data = \get_file_data( \dirname( $file, 3 ) . '/memberpress.php', [ 'version' => 'Version' ] );
+
+		if ( \MEPR_VERSION !== $data['version'] ) {
+			WP_CLI::error( 'The MemberPress classes are loaded from ' . \dirname( $file, 3 ) . ' (version ' . $data['version'] . '), the active MemberPress plugin is version ' . \MEPR_VERSION . '. Run `composer update pronamic/memberpress` to get the same version in `vendor`.' );
+		}
 	}
 
 	/**
