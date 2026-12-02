@@ -77,7 +77,7 @@ class AdminTransactions {
 	 * @return array<string, string>
 	 */
 	public function manage_transactions_columns( $columns ) {
-		$columns['pronamic_payment'] = __( 'Pronamic Payment', 'pronamic_ideal' );
+		$columns['pronamic_payment'] = __( 'Pronamic Payment', 'pronamic-pay-memberpress' );
 
 		return $columns;
 	}

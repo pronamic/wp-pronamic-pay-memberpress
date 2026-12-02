@@ -78,12 +78,12 @@ class Gateway extends MeprBaseRealGateway {
 
 		// Set the name of this gateway.
 		// @link https://gitlab.com/pronamic/memberpress/blob/1.2.4/app/lib/MeprBaseGateway.php#L12-13.
-		$this->name = __( 'Pronamic', 'pronamic_ideal' );
+		$this->name = __( 'Pronamic', 'pronamic-pay-memberpress' );
 
 		if ( ! empty( $this->payment_method ) ) {
 			$this->name = sprintf(
 				/* translators: %s: payment method name */
-				__( 'Pronamic - %s', 'pronamic_ideal' ),
+				__( 'Pronamic - %s', 'pronamic-pay-memberpress' ),
 				PaymentMethods::get_name( $this->payment_method )
 			);
 		}
@@ -243,7 +243,7 @@ class Gateway extends MeprBaseRealGateway {
 		 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/6
 		 */
 		if ( ! $transaction->is_one_time_payment() && ! $gateway->supports( 'recurring' ) ) {
-			throw new \Exception( \esc_html__( 'This gateway only supports one time payments.', 'pronamic_ideal' ) );
+			throw new \Exception( \esc_html__( 'This gateway only supports one time payments.', 'pronamic-pay-memberpress' ) );
 		}
 
 		/**
@@ -323,7 +323,7 @@ class Gateway extends MeprBaseRealGateway {
 		$payment = reset( $payments );
 
 		if ( false === $payment ) {
-			throw new MeprGatewayException( \esc_html__( 'Unable to process refund because payment does not exist.', 'pronamic_ideal' ) );
+			throw new MeprGatewayException( \esc_html__( 'Unable to process refund because payment does not exist.', 'pronamic-pay-memberpress' ) );
 		}
 
 		try {
@@ -479,8 +479,8 @@ class Gateway extends MeprBaseRealGateway {
 
 		$note = sprintf(
 			/* translators: %s: extension name */
-			__( '%s subscription on hold.', 'pronamic_ideal' ),
-			__( 'MemberPress', 'pronamic_ideal' )
+			__( '%s subscription on hold.', 'pronamic-pay-memberpress' ),
+			__( 'MemberPress', 'pronamic-pay-memberpress' )
 		);
 
 		$pronamic_subscription->add_note( $note );
@@ -547,8 +547,8 @@ class Gateway extends MeprBaseRealGateway {
 		// Add note.
 		$note = sprintf(
 			/* translators: %s: extension name */
-			__( '%s subscription reactivated.', 'pronamic_ideal' ),
-			__( 'MemberPress', 'pronamic_ideal' )
+			__( '%s subscription reactivated.', 'pronamic-pay-memberpress' ),
+			__( 'MemberPress', 'pronamic-pay-memberpress' )
 		);
 
 		$pronamic_subscription->add_note( $note );
@@ -601,8 +601,8 @@ class Gateway extends MeprBaseRealGateway {
 		// Add note.
 		$note = sprintf(
 			/* translators: %s: extension name */
-			__( '%s subscription cancelled.', 'pronamic_ideal' ),
-			__( 'MemberPress', 'pronamic_ideal' )
+			__( '%s subscription cancelled.', 'pronamic-pay-memberpress' ),
+			__( 'MemberPress', 'pronamic-pay-memberpress' )
 		);
 
 		$pronamic_subscription->add_note( $note );
@@ -699,7 +699,7 @@ class Gateway extends MeprBaseRealGateway {
 			$admin_message = null;
 
 			if ( \current_user_can( 'manage_options' ) ) {
-				$admin_message = __( 'For admins only: check payment method settings in MemberPress.', 'pronamic_ideal' );
+				$admin_message = __( 'For admins only: check payment method settings in MemberPress.', 'pronamic-pay-memberpress' );
 			}
 
 			printf(
@@ -747,13 +747,13 @@ class Gateway extends MeprBaseRealGateway {
 
 				<div class="mepr_spacer">&nbsp;</div>
 
-				<input type="submit" class="mepr-submit" value="<?php esc_attr_e( 'Pay', 'pronamic_ideal' ); ?>"/>
+				<input type="submit" class="mepr-submit" value="<?php esc_attr_e( 'Pay', 'pronamic-pay-memberpress' ); ?>"/>
 				<img src="<?php echo \esc_url( admin_url( 'images/loading.gif' ) ); ?>" style="display: none;" class="mepr-loading-gif"/>
 				<?php MeprView::render( '/shared/has_errors', get_defined_vars() ); ?>
 
 				<noscript>
 					<p class="mepr_nojs">
-						<?php esc_html_e( 'JavaScript is disabled in your browser. You will not be able to complete your purchase until you either enable JavaScript in your browser, or switch to a browser that supports it.', 'pronamic_ideal' ); ?>
+						<?php esc_html_e( 'JavaScript is disabled in your browser. You will not be able to complete your purchase until you either enable JavaScript in your browser, or switch to a browser that supports it.', 'pronamic-pay-memberpress' ); ?>
 					</p>
 				</noscript>
 			</form>
@@ -816,7 +816,7 @@ class Gateway extends MeprBaseRealGateway {
 				if ( \current_user_can( 'manage_options' ) ) {
 					$output .= sprintf(
 						'%s<ul><li>%s</li></ul>',
-						\esc_html( __( 'For admins only: an error occurred while retrieving fields for the selected payment method. Please check payment method settings.', 'pronamic_ideal' ) ),
+						\esc_html( __( 'For admins only: an error occurred while retrieving fields for the selected payment method. Please check payment method settings.', 'pronamic-pay-memberpress' ) ),
 						\esc_html( $e->getMessage() ),
 					);
 				}
@@ -862,7 +862,7 @@ class Gateway extends MeprBaseRealGateway {
 
 				?>
 				<td>
-					<?php esc_html_e( 'Configuration', 'pronamic_ideal' ); ?>
+					<?php esc_html_e( 'Configuration', 'pronamic-pay-memberpress' ); ?>
 				</td>
 				<td>
 					<select name="<?php echo esc_attr( $name ); ?>">
@@ -893,7 +893,7 @@ class Gateway extends MeprBaseRealGateway {
 
 				?>
 				<td>
-					<?php esc_html_e( 'Minimum Amount', 'pronamic_ideal' ); ?>
+					<?php esc_html_e( 'Minimum Amount', 'pronamic-pay-memberpress' ); ?>
 				</td>
 				<td>
 					<input type="number" step="any" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $this->settings->minimum_amount ); ?>" />
@@ -901,7 +901,7 @@ class Gateway extends MeprBaseRealGateway {
 			</tr>
 			<tr>
 				<td colspan="2">
-					<label><?php esc_html_e( 'Description', 'pronamic_ideal' ); ?></label><br/>
+					<label><?php esc_html_e( 'Description', 'pronamic-pay-memberpress' ); ?></label><br/>
 					<?php
 
 					/**
@@ -939,11 +939,11 @@ class Gateway extends MeprBaseRealGateway {
 		$minimum_amount = isset( $_POST[ $mepr_options->integrations_str ][ $this->id ]['minimum_amount'] ) ? sanitize_text_field( wp_unslash( $_POST[ $mepr_options->integrations_str ][ $this->id ]['minimum_amount'] ) ) : '';
 
 		if ( '' !== $minimum_amount && ! is_numeric( $minimum_amount ) ) {
-			$errors[] = __( 'Minimum Amount must be a valid number.', 'pronamic_ideal' );
+			$errors[] = __( 'Minimum Amount must be a valid number.', 'pronamic-pay-memberpress' );
 		}
 
 		if ( '' !== $minimum_amount && $minimum_amount < 0 ) {
-			$errors[] = __( 'Minimum Amount must be greater than or equal to zero.', 'pronamic_ideal' );
+			$errors[] = __( 'Minimum Amount must be greater than or equal to zero.', 'pronamic-pay-memberpress' );
 		}
 
 		return $errors;
@@ -991,7 +991,7 @@ class Gateway extends MeprBaseRealGateway {
 
 		$subscription = \reset( $subscriptions );
 
-		$message = \__( 'The payment method for this subscription can not be updated manually.', 'pronamic_ideal' );
+		$message = \__( 'The payment method for this subscription can not be updated manually.', 'pronamic-pay-memberpress' );
 
 		if ( false !== $subscription ) {
 			// Set URL to mandate selection URL.
@@ -1007,12 +1007,12 @@ class Gateway extends MeprBaseRealGateway {
 
 			$message = \sprintf(
 				/* translators: %s: mandate selection URL anchor */
-				\__( 'To update the payment method for this subscription, please visit the %s page.', 'pronamic_ideal' ),
+				\__( 'To update the payment method for this subscription, please visit the %s page.', 'pronamic-pay-memberpress' ),
 				\sprintf(
 					'<a href="%1$s" title="%2$s">%3$s</a>',
 					\esc_url( $url ),
-					\esc_attr( \__( 'payment method update', 'pronamic_ideal' ) ),
-					\esc_html( \__( 'payment method update', 'pronamic_ideal' ) )
+					\esc_attr( \__( 'payment method update', 'pronamic-pay-memberpress' ) ),
+					\esc_html( \__( 'payment method update', 'pronamic-pay-memberpress' ) )
 				)
 			);
 		}
@@ -1020,7 +1020,7 @@ class Gateway extends MeprBaseRealGateway {
 		?>
 
 		<h3>
-			<?php echo \esc_html( __( 'Update payment method', 'pronamic_ideal' ) ); ?>
+			<?php echo \esc_html( __( 'Update payment method', 'pronamic-pay-memberpress' ) ); ?>
 		</h3>
 
 		<div>
@@ -1109,7 +1109,7 @@ class Gateway extends MeprBaseRealGateway {
 
 		$adjustment_line = $payment->lines->new_line();
 
-		$adjustment_line->set_name( \__( 'Minimum amount adjustment', 'pronamic_ideal' ) );
+		$adjustment_line->set_name( \__( 'Minimum amount adjustment', 'pronamic-pay-memberpress' ) );
 		$adjustment_line->set_quantity( new Number( 1 ) );
 		$adjustment_line->set_unit_price( $adjustment_amount );
 		$adjustment_line->set_total_amount( $adjustment_amount );

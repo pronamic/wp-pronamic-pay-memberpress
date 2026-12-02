@@ -173,7 +173,7 @@ class Extension extends AbstractPluginIntegration {
 						'action'   => 'payment_form',
 						'txn'      => $transaction->trans_num,
 						'errors'   => [
-							__( 'Payment failed. Please try again.', 'pronamic_ideal' ),
+							__( 'Payment failed. Please try again.', 'pronamic-pay-memberpress' ),
 						],
 						'_wpnonce' => wp_create_nonce( 'mepr_payment_form' ),
 					],
@@ -640,8 +640,8 @@ class Extension extends AbstractPluginIntegration {
 		// Add note.
 		$note = sprintf(
 			/* translators: %s: MemberPress */
-			__( '%s subscription deleted.', 'pronamic_ideal' ),
-			__( 'MemberPress', 'pronamic_ideal' )
+			__( '%s subscription deleted.', 'pronamic-pay-memberpress' ),
+			__( 'MemberPress', 'pronamic-pay-memberpress' )
 		);
 
 		$subscription->add_note( $note );
@@ -747,7 +747,7 @@ class Extension extends AbstractPluginIntegration {
 	 * @return string
 	 */
 	public function source_text( $text, Payment $payment ) {
-		$text = __( 'MemberPress', 'pronamic_ideal' ) . '<br />';
+		$text = __( 'MemberPress', 'pronamic-pay-memberpress' ) . '<br />';
 
 		$text .= sprintf(
 			'<a href="%s">%s</a>',
@@ -760,7 +760,7 @@ class Extension extends AbstractPluginIntegration {
 				admin_url( 'admin.php' )
 			),
 			/* translators: %s: payment source id */
-			sprintf( __( 'Transaction %s', 'pronamic_ideal' ), $payment->source_id )
+			sprintf( __( 'Transaction %s', 'pronamic-pay-memberpress' ), $payment->source_id )
 		);
 
 		return $text;
@@ -775,7 +775,7 @@ class Extension extends AbstractPluginIntegration {
 	 * @return string
 	 */
 	public function subscription_source_text( $text, Subscription $subscription ) {
-		$text = __( 'MemberPress', 'pronamic_ideal' ) . '<br />';
+		$text = __( 'MemberPress', 'pronamic-pay-memberpress' ) . '<br />';
 
 		$text .= sprintf(
 			'<a href="%s">%s</a>',
@@ -787,7 +787,7 @@ class Extension extends AbstractPluginIntegration {
 				admin_url( 'admin.php' )
 			),
 			/* translators: %s: subscription source */
-			sprintf( __( 'Subscription %s', 'pronamic_ideal' ), $subscription->source_id )
+			sprintf( __( 'Subscription %s', 'pronamic-pay-memberpress' ), $subscription->source_id )
 		);
 
 		return $text;
@@ -802,7 +802,7 @@ class Extension extends AbstractPluginIntegration {
 	 * @return string
 	 */
 	public function source_description( $description, Payment $payment ) {
-		return __( 'MemberPress Transaction', 'pronamic_ideal' );
+		return __( 'MemberPress Transaction', 'pronamic-pay-memberpress' );
 	}
 
 	/**
@@ -814,7 +814,7 @@ class Extension extends AbstractPluginIntegration {
 	 * @return string
 	 */
 	public function subscription_source_description( $description, Subscription $subscription ) {
-		return __( 'MemberPress Subscription', 'pronamic_ideal' );
+		return __( 'MemberPress Subscription', 'pronamic-pay-memberpress' );
 	}
 
 	/**

@@ -50,10 +50,10 @@ class Pronamic {
 		// Title.
 		$title = sprintf(
 			/* translators: %s: payment data title */
-			__( 'Payment for %s', 'pronamic_ideal' ),
+			__( 'Payment for %s', 'pronamic-pay-memberpress' ),
 			sprintf(
 				/* translators: %s: order id */
-				__( 'MemberPress transaction %s', 'pronamic_ideal' ),
+				__( 'MemberPress transaction %s', 'pronamic-pay-memberpress' ),
 				$memberpress_transaction->id
 			)
 		);

@@ -6,6 +6,10 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 
 ## [Unreleased][unreleased]
 
+### Changed
+
+- Changed text domain from `pronamic_ideal` to `pronamic-pay-memberpress`.
+
 ## [4.11.2] - 2026-11-02
 
 ### Composer

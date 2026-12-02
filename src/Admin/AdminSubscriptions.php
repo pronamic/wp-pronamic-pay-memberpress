@@ -54,7 +54,7 @@ class AdminSubscriptions {
 	 * @return array<string, string>
 	 */
 	public function manage_subscriptions_columns( $columns ) {
-		$columns['pronamic_subscription'] = __( 'Pronamic Subscription', 'pronamic_ideal' );
+		$columns['pronamic_subscription'] = __( 'Pronamic Subscription', 'pronamic-pay-memberpress' );
 
 		return $columns;
 	}

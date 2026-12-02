@@ -17,6 +17,14 @@
 		<exclude name="WordPressVIPMinimum.Performance.NoPaging.nopaging_nopaging" />
 	</rule>
 
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="pronamic-pay-memberpress" />
+			</property>
+		</properties>
+	</rule>
+
 	<rule ref="WordPress.DB.DirectDatabaseQuery">
 		<exclude-pattern>tests/e2e/plugin/*</exclude-pattern>
 	</rule>

@@ -52,7 +52,7 @@ foreach ( $ps as $p ) {
 ?>
 <tr valign="top">
 	<th scope="row">
-		<label for="trans_num"><?php esc_html_e( 'Pronamic Subscription', 'pronamic_ideal' ); ?></label>
+		<label for="trans_num"><?php esc_html_e( 'Pronamic Subscription', 'pronamic-pay-memberpress' ); ?></label>
 	</th>
 	<td>
 		<?php
@@ -64,7 +64,7 @@ foreach ( $ps as $p ) {
 				echo '<li>';
 
 				// Status.
-				$status_label = __( 'Unknown status', 'pronamic_ideal' );
+				$status_label = __( 'Unknown status', 'pronamic-pay-memberpress' );
 
 				$post_status = get_post_status( $subscription_id );
 
@@ -81,7 +81,7 @@ foreach ( $ps as $p ) {
 				}
 
 				// Next payment date.
-				$next_payment = __( 'No payment scheduled', 'pronamic_ideal' );
+				$next_payment = __( 'No payment scheduled', 'pronamic-pay-memberpress' );
 
 				$subscription = get_pronamic_subscription( $subscription_id );
 
@@ -91,8 +91,8 @@ foreach ( $ps as $p ) {
 					if ( null !== $next_payment_date ) {
 						$next_payment = sprintf(
 						/* translators: %s: formatted next payment date */
-							__( 'Next payment at %s', 'pronamic_ideal' ),
-							$next_payment_date->format_i18n( __( 'D j M Y', 'pronamic_ideal' ) )
+							__( 'Next payment at %s', 'pronamic-pay-memberpress' ),
+							$next_payment_date->format_i18n( __( 'D j M Y', 'pronamic-pay-memberpress' ) )
 						);
 					}
 				}

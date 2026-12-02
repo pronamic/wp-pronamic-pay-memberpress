@@ -52,7 +52,7 @@ foreach ( $ps as $p ) {
 ?>
 <tr valign="top">
 	<th scope="row">
-		<label for="trans_num"><?php esc_html_e( 'Pronamic Payment', 'pronamic_ideal' ); ?></label>
+		<label for="trans_num"><?php esc_html_e( 'Pronamic Payment', 'pronamic-pay-memberpress' ); ?></label>
 	</th>
 	<td>
 		<?php
@@ -64,7 +64,7 @@ foreach ( $ps as $p ) {
 				echo '<li>';
 
 				// Status.
-				$status_label = __( 'Unknown status', 'pronamic_ideal' );
+				$status_label = __( 'Unknown status', 'pronamic-pay-memberpress' );
 
 				$post_status = get_post_status( $payment_id );
 
