@@ -1,0 +1,212 @@
+# Copyright (C) 2026 Pronamic
+# This file is distributed under the GPL-3.0-or-later.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-02T13:54:56+00:00\n"
+"Project-Id-Version: Pronamic Pay MemberPress Add-On 4.11.2\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/pronamic-pay-memberpress\n"
+"X-Domain: pronamic-pay-memberpress\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#. Plugin Name of the plugin
+#: pronamic-pay-memberpress.php:3
+msgid "Pronamic Pay MemberPress Add-On"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: pronamic-pay-memberpress.php:4
+msgid "https://www.pronamic.eu/plugins/pronamic-pay-memberpress/"
+msgstr ""
+
+#. Description of the plugin
+#: pronamic-pay-memberpress.php:5
+msgid "Extend the Pronamic Pay plugin with MemberPress support to receive payments through a variety of payment providers."
+msgstr ""
+
+#. Author of the plugin
+#: pronamic-pay-memberpress.php:11
+#: src/Gateways/Gateway.php:81
+msgid "Pronamic"
+msgstr ""
+
+#. Author URI of the plugin
+#: pronamic-pay-memberpress.php:12
+msgid "https://www.pronamic.eu/"
+msgstr ""
+
+#: src/Admin/AdminSubscriptions.php:57
+#: views/subscription-form.php:55
+msgid "Pronamic Subscription"
+msgstr ""
+
+#: src/Admin/AdminTransactions.php:80
+#: views/transaction-form.php:55
+msgid "Pronamic Payment"
+msgstr ""
+
+#: src/Extension.php:176
+msgid "Payment failed. Please try again."
+msgstr ""
+
+#. translators: %s: MemberPress
+#: src/Extension.php:643
+#, php-format
+msgid "%s subscription deleted."
+msgstr ""
+
+#: src/Extension.php:644
+#: src/Extension.php:750
+#: src/Extension.php:778
+#: src/Gateways/Gateway.php:483
+#: src/Gateways/Gateway.php:551
+#: src/Gateways/Gateway.php:605
+msgid "MemberPress"
+msgstr ""
+
+#. translators: %s: payment source id
+#: src/Extension.php:763
+#, php-format
+msgid "Transaction %s"
+msgstr ""
+
+#. translators: %s: subscription source
+#: src/Extension.php:790
+#, php-format
+msgid "Subscription %s"
+msgstr ""
+
+#: src/Extension.php:805
+msgid "MemberPress Transaction"
+msgstr ""
+
+#: src/Extension.php:817
+msgid "MemberPress Subscription"
+msgstr ""
+
+#. translators: %s: payment method name
+#: src/Gateways/Gateway.php:86
+#, php-format
+msgid "Pronamic - %s"
+msgstr ""
+
+#: src/Gateways/Gateway.php:246
+msgid "This gateway only supports one time payments."
+msgstr ""
+
+#: src/Gateways/Gateway.php:326
+msgid "Unable to process refund because payment does not exist."
+msgstr ""
+
+#. translators: %s: extension name
+#: src/Gateways/Gateway.php:482
+#, php-format
+msgid "%s subscription on hold."
+msgstr ""
+
+#. translators: %s: extension name
+#: src/Gateways/Gateway.php:550
+#, php-format
+msgid "%s subscription reactivated."
+msgstr ""
+
+#. translators: %s: extension name
+#: src/Gateways/Gateway.php:604
+#, php-format
+msgid "%s subscription cancelled."
+msgstr ""
+
+#: src/Gateways/Gateway.php:702
+msgid "For admins only: check payment method settings in MemberPress."
+msgstr ""
+
+#: src/Gateways/Gateway.php:750
+msgid "Pay"
+msgstr ""
+
+#: src/Gateways/Gateway.php:756
+msgid "JavaScript is disabled in your browser. You will not be able to complete your purchase until you either enable JavaScript in your browser, or switch to a browser that supports it."
+msgstr ""
+
+#: src/Gateways/Gateway.php:819
+msgid "For admins only: an error occurred while retrieving fields for the selected payment method. Please check payment method settings."
+msgstr ""
+
+#: src/Gateways/Gateway.php:865
+msgid "Configuration"
+msgstr ""
+
+#: src/Gateways/Gateway.php:896
+msgid "Minimum Amount"
+msgstr ""
+
+#: src/Gateways/Gateway.php:904
+msgid "Description"
+msgstr ""
+
+#: src/Gateways/Gateway.php:942
+msgid "Minimum Amount must be a valid number."
+msgstr ""
+
+#: src/Gateways/Gateway.php:946
+msgid "Minimum Amount must be greater than or equal to zero."
+msgstr ""
+
+#: src/Gateways/Gateway.php:994
+msgid "The payment method for this subscription can not be updated manually."
+msgstr ""
+
+#. translators: %s: mandate selection URL anchor
+#: src/Gateways/Gateway.php:1010
+#, php-format
+msgid "To update the payment method for this subscription, please visit the %s page."
+msgstr ""
+
+#: src/Gateways/Gateway.php:1014
+#: src/Gateways/Gateway.php:1015
+msgid "payment method update"
+msgstr ""
+
+#: src/Gateways/Gateway.php:1023
+msgid "Update payment method"
+msgstr ""
+
+#: src/Gateways/Gateway.php:1112
+msgid "Minimum amount adjustment"
+msgstr ""
+
+#. translators: %s: payment data title
+#: src/Pronamic.php:53
+#, php-format
+msgid "Payment for %s"
+msgstr ""
+
+#. translators: %s: order id
+#: src/Pronamic.php:56
+#, php-format
+msgid "MemberPress transaction %s"
+msgstr ""
+
+#: views/subscription-form.php:67
+#: views/transaction-form.php:67
+msgid "Unknown status"
+msgstr ""
+
+#: views/subscription-form.php:84
+msgid "No payment scheduled"
+msgstr ""
+
+#. translators: %s: formatted next payment date
+#: views/subscription-form.php:94
+#, php-format
+msgid "Next payment at %s"
+msgstr ""
+
+#: views/subscription-form.php:95
+msgid "D j M Y"
+msgstr ""
