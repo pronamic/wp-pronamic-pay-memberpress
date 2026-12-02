@@ -17,6 +17,10 @@
 		<exclude name="WordPressVIPMinimum.Performance.NoPaging.nopaging_nopaging" />
 	</rule>
 
+	<rule ref="WordPress.DB.DirectDatabaseQuery">
+		<exclude-pattern>tests/e2e/plugin/*</exclude-pattern>
+	</rule>
+
 	<rule ref="Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed">
 		<exclude-pattern>src/Upgrade310.php</exclude-pattern>
 	</rule>
