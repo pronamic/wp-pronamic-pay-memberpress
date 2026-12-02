@@ -31,3 +31,6 @@
 
 # End-to-end tests
 /tests/e2e/artifacts/
+
+# PHPUnit
+/.phpunit.cache/
