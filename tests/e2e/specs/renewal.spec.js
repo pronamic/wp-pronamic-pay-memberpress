@@ -189,6 +189,8 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 
 			// This reproduced the support report: the paid subscription was cancelled the moment the direct debit succeeded.
 			expectRenewed( member, renewal, before, after, { thirdParty: true } );
+
+			expect( after.pronamic_subscriptions[ 0 ].notes.join( ' ' ) ).toContain( 'Cancellation by MemberPress ignored' );
 		} );
 
 		test( 'direct debit fails, the member falls back to the free membership', async ( { page }, testInfo ) => {
