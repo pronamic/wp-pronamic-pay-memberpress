@@ -182,6 +182,52 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 			);
 		} );
 
+		test( 'direct debit of an older subscription that was never cancelled succeeds, the current subscription stays', async ( { page }, testInfo ) => {
+			const member = addMember( { gateway, extras: 'old-sub-due' } );
+
+			// The older subscription could not be cancelled before version 4.11.1, so it is still collected.
+			const renewal = wpJson( 'renew', member.old_memberpress_subscription_id );
+
+			const before = getState( member.user_id );
+
+			// The pending direct debit also gives access to the older membership.
+			expect( before.active_memberships ).toContain( 'Plus (maand)' );
+
+			await documentStep( page, testInfo, '1-pending', before );
+
+			expect( wpJson( 'pay', renewal.pronamic_payment_id ).pronamic_payment_status ).toBe( 'Success' );
+
+			const after = getState( member.user_id );
+
+			await documentStep( page, testInfo, '2-paid', after );
+
+			// A renewal is not an upgrade or downgrade, it leaves the current subscription alone.
+			expect( after.active_memberships ).toContain( 'Plus (maand)' );
+
+			const subscription = after.memberpress_subscriptions.find(
+				( item ) => Number( item.id ) === member.memberpress_subscription_id
+			);
+
+			expect( subscription.status ).toBe( 'active' );
+
+			const pronamicSubscription = after.pronamic_subscriptions.find(
+				( item ) => item.id === member.pronamic_subscription_id
+			);
+
+			expect( pronamicSubscription.status ).toBe( 'Active' );
+
+			const transaction = ( state ) =>
+				state.memberpress_transactions.find(
+					( item ) => Number( item.id ) === member.memberpress_transaction_id
+				);
+
+			expect( transaction( after ).expires_at ).toBe( transaction( before ).expires_at );
+
+			expect( mailSubjects( after ).filter( ( subject ) => subject === stoppedMail ) ).toEqual(
+				mailSubjects( before ).filter( ( subject ) => subject === stoppedMail )
+			);
+		} );
+
 		test( 'direct debit succeeds while a third party enrolls the member in the free fallback membership', async ( { page }, testInfo ) => {
 			const member = addMember( { gateway, extras: 'linked-tag' } );
 
