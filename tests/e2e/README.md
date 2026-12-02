@@ -69,7 +69,8 @@ Other commands: `signup <user> <product>` (upgrade), `free <user>`
 (downgrade to the free membership) and `cancel <memberpress-subscription>`.
 `e2e member --with=old-sub,fallback,linked-tag` adds an older subscription
 that was never cancelled, an active fallback transaction or the third-party
-enrollment. `e2e help <command>` describes the options.
+enrollment. With `old-sub-due` the direct debit of that older subscription is
+due today. `e2e help <command>` describes the options.
 
 Log in at http://localhost:8888/wp-admin/ with `admin` / `password` to look at
 the result.
