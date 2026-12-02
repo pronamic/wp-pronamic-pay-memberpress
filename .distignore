@@ -9,6 +9,8 @@
 .gitattributes
 .gitignore
 
+.travis.yml
+
 .phpunit.cache/
 
 .wp-env.json
