@@ -10,6 +10,8 @@
 
 namespace Pronamic\WordPress\Pay\Extensions\MemberPress\E2E;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use MeprProduct;
 use MeprSubscription;
 use MeprTransaction;
@@ -175,14 +177,32 @@ class Command {
 
 		// An older subscription in the same group.
 		if ( \in_array( 'old-sub', $extras, true ) ) {
-			$old = signup( $user_id, 'premium-month', $gateway_key, \strtotime( '-3 months' ) );
+			// In days, the result of `-3 months` depends on the length of the months.
+			$old = signup( $user_id, 'premium-month', $gateway_key, \strtotime( '-90 days' ) );
 
 			$result['old_memberpress_subscription_id'] = $old['memberpress_subscription_id'];
 			$result['old_pronamic_subscription_id']    = $old['pronamic_subscription_id'];
 		}
 
-		// The paid period of one month ended `$days_overdue` days ago.
-		$result = \array_merge( $result, signup( $user_id, $product_key, $gateway_key, \strtotime( '-1 month -' . $days_overdue . ' days' ) ) );
+		/*
+		 * The paid period of one month ended `$days_overdue` days ago. The
+		 * signup date is derived from that due date and not the other way
+		 * around: `-1 month` overflows at the end of a month (on March 31 it
+		 * is March 3), which would move the next payment out of the one day
+		 * window in which Pronamic Pay creates follow-up payments.
+		 */
+		$due_date = new DateTimeImmutable( '-' . $days_overdue . ' days', new DateTimeZone( 'UTC' ) );
+
+		$signup_date = $due_date->modify( 'first day of previous month' );
+		$signup_date = $signup_date->setDate(
+			(int) $signup_date->format( 'Y' ),
+			(int) $signup_date->format( 'n' ),
+			\min( (int) $due_date->format( 'j' ), (int) $signup_date->format( 't' ) )
+		);
+
+		$result = \array_merge( $result, signup( $user_id, $product_key, $gateway_key, $signup_date->getTimestamp() ) );
+
+		set_due_date( $result['memberpress_subscription_id'], $result['memberpress_transaction_id'], $due_date );
 
 		if ( \in_array( 'old-sub', $extras, true ) ) {
 			/*

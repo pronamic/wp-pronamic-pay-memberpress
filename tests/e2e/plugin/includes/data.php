@@ -367,6 +367,34 @@ function signup( $user_id, $product_key, $gateway_key, $timestamp ) {
 }
 
 /**
+ * Set the date on which the paid period of a signup ends and the next payment is due.
+ *
+ * A signup date plus one month is not always the intended due date: the
+ * months differ in length and MemberPress and Pronamic Pay each calculate the
+ * end of the period in their own way.
+ *
+ * @param int                $memberpress_subscription_id MemberPress subscription ID.
+ * @param int                $memberpress_transaction_id  MemberPress transaction ID.
+ * @param \DateTimeImmutable $due_date                    Due date.
+ * @return void
+ */
+function set_due_date( $memberpress_subscription_id, $memberpress_transaction_id, $due_date ) {
+	$memberpress_transaction = new MeprTransaction( $memberpress_transaction_id );
+
+	$memberpress_transaction->expires_at = $due_date->format( 'Y-m-d 23:59:59' );
+
+	$memberpress_transaction->store();
+
+	$pronamic_subscription = get_pronamic_subscription( $memberpress_subscription_id );
+
+	if ( null !== $pronamic_subscription ) {
+		$pronamic_subscription->set_next_payment_date( $due_date );
+
+		$pronamic_subscription->save();
+	}
+}
+
+/**
  * Get the state of a member: everything the tests assert on.
  *
  * @param int $user_id User ID.
