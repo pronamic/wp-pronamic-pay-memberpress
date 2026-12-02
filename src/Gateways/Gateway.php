@@ -935,6 +935,7 @@ class Gateway extends MeprBaseRealGateway {
 	public function validate_options_form( $errors ) {
 		$mepr_options = MeprOptions::fetch();
 
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce is verified by MemberPress before `validate_options_form()` is called.
 		$minimum_amount = isset( $_POST[ $mepr_options->integrations_str ][ $this->id ]['minimum_amount'] ) ? sanitize_text_field( wp_unslash( $_POST[ $mepr_options->integrations_str ][ $this->id ]['minimum_amount'] ) ) : '';
 
 		if ( '' !== $minimum_amount && ! is_numeric( $minimum_amount ) ) {
