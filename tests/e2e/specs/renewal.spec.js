@@ -234,13 +234,20 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 
 			expect( result.pronamic_payment_status ).toBe( 'Failure' );
 
+			/*
+			 * The failed payment expires the transactions of the subscription,
+			 * MemberPress handles the expired transactions in its hourly job
+			 * and gives the member the fallback membership of the group.
+			 */
+			wp( 'expire-events' );
+
 			const state = getState( member.user_id );
 
 			await documentStep( page, testInfo, '2-failed', state );
 
 			expect( state.active_memberships ).toEqual( [ 'Ontdek' ] );
 			expect( state.pronamic_subscriptions[ 0 ].status ).toBe( 'On Hold' );
-			expect( mailSubjects( state ) ).toContain( '** Your Transaction Failed' );
+			expect( mailSubjects( state ).filter( ( subject ) => '** Your Transaction Failed' === subject ) ).toHaveLength( 1 );
 			expect( mailSubjects( state ) ).not.toContain( stoppedMail );
 		} );
 	} );

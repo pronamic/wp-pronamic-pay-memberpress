@@ -52,7 +52,13 @@ if ( \file_exists( $autoload_path ) ) {
 			}
 		}
 
-		$integrations[] = new \Pronamic\WordPress\Pay\Extensions\MemberPress\Extension();
+		/**
+		 * Pronamic Pay adds the integrations it bundles by class name, if
+		 * that key does not exist yet.
+		 *
+		 * @link https://github.com/pronamic/wp-pronamic-pay/blob/v11.6.1/pronamic-ideal.php#L95-L120
+		 */
+		$integrations[ \Pronamic\WordPress\Pay\Extensions\MemberPress\Extension::class ] = new \Pronamic\WordPress\Pay\Extensions\MemberPress\Extension();
 
 		return $integrations;
 	},
