@@ -138,7 +138,7 @@ function mollie_mandate( $customer_id, $mandate_id ) {
  * @param mixed $body Body.
  * @return array<string, mixed>
  */
-function mollie_request_data( $body ) {
+function mollie_request_data( mixed $body ) {
 	if ( \is_string( $body ) ) {
 		$data = \json_decode( $body, true );
 

@@ -542,9 +542,7 @@ function get_state( $user_id ) {
 	$mails = \array_values(
 		\array_filter(
 			get_mails(),
-			function ( $mail ) use ( $user_email ) {
-				return \in_array( $user_email, $mail['to'], true );
-			}
+			fn( $mail ) => \in_array( $user_email, $mail['to'], true )
 		)
 	);
 

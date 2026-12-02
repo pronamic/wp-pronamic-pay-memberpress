@@ -23,7 +23,7 @@ use MeprTransaction;
 
 \add_action(
 	'mepr-event-recurring-transaction-completed',
-	function ( $event ) {
+	function ( $event ): void {
 		if ( ! $event instanceof MeprEvent ) {
 			return;
 		}
