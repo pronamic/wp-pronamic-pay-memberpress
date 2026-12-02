@@ -391,7 +391,8 @@ class Extension extends AbstractPluginIntegration {
 			return;
 		}
 
-		$memberpress_transaction->status = MeprTransaction::$refunded_str;
+		$memberpress_transaction->status      = MeprTransaction::$refunded_str;
+		$memberpress_transaction->refunded_at = MeprUtils::db_now();
 
 		$memberpress_transaction->store();
 

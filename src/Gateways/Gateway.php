@@ -326,16 +326,17 @@ class Gateway extends MeprBaseRealGateway {
 			throw new MeprGatewayException( \esc_html__( 'Unable to process refund because payment does not exist.', 'pronamic-pay-memberpress' ) );
 		}
 
+		/**
+		 * Creating the refund saves the payment, after which the
+		 * `pronamic_pay_update_payment` action marks the MemberPress
+		 * transaction as refunded and sends the refunded notices.
+		 *
+		 * @see \Pronamic\WordPress\Pay\Extensions\MemberPress\Extension::maybe_record_memberpress_transaction_refund()
+		 */
 		try {
 			$refund = new Refund( $payment, $payment->get_total_amount() );
 
 			Plugin::create_refund( $refund );
-
-			$transaction->status = MeprTransaction::$refunded_str;
-
-			$transaction->store();
-
-			MeprUtils::send_refunded_txn_notices( $transaction );
 		} catch ( \Exception $exception ) {
 			throw new MeprGatewayException( \esc_html( $exception->getMessage() ) );
 		}

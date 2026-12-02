@@ -21,6 +21,7 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 - Fixed a renewal paid on the renewal page of Pronamic Pay being handled as a signup. A follow-up payment is now recognized by its MemberPress transaction, not by the `mollie_sequence_type` meta of a direct debit ([#59](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/59)).
 - Fixed `limit_reached_actions()` running for every cancellation and the transactions of a subscription without payments being expired on cancellation, the gateway now follows the `expire` flag of MemberPress as its own gateways do ([#61](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/61)).
 - Fixed the limit of payment cycles of a membership not being applied: MemberPress now cancels the subscription, without notices, once the limit is reached ([#63](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/63)).
+- Fixed the refunded transaction email being sent twice for a refund in the MemberPress admin, and the refund date of the transaction not being set ([#65](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/65)).
 
 ## [4.11.2] - 2026-11-02
 

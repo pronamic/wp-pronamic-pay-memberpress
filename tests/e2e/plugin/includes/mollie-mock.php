@@ -227,6 +227,28 @@ function mollie_request_data( mixed $body ) {
 			return mollie_response( 200, $store['payments'][ $parts[1] ] );
 		}
 
+		// Create payment refund.
+		if ( 'POST' === $method && 3 === \count( $parts ) && 'payments' === $parts[0] && 'refunds' === $parts[2] && isset( $store['payments'][ $parts[1] ] ) ) {
+			$id = 're_e2e' . \bin2hex( \random_bytes( 4 ) );
+
+			$refund = [
+				'resource'    => 'refund',
+				'id'          => $id,
+				'amount'      => $data['amount'] ?? $store['payments'][ $parts[1] ]['amount'],
+				'description' => $data['description'] ?? '',
+				'status'      => 'pending',
+				'paymentId'   => $parts[1],
+				'createdAt'   => \gmdate( 'c' ),
+				'metadata'    => $data['metadata'] ?? null,
+			];
+
+			$store['refunds'][ $id ] = $refund;
+
+			update_mollie_store( $store );
+
+			return mollie_response( 201, $refund );
+		}
+
 		// Create customer.
 		if ( 'POST' === $method && 'customers' === $path ) {
 			$id = 'cst_e2e' . \bin2hex( \random_bytes( 4 ) );
