@@ -84,8 +84,9 @@ async function renew( page, testInfo, member, { days = 0 } = {} ) {
  * @param {Object} before  State before the payment.
  * @param {Object} after   State after the payment.
  */
-function expectRenewed( member, renewal, before, after ) {
-	expect( after.active_memberships ).toEqual( [ 'Plus (maand)' ] );
+function expectRenewed( member, renewal, before, after, { thirdParty = false } = {} ) {
+	// A third party that enrolls the member in the free membership adds that membership and its events itself.
+	expect( after.active_memberships ).toEqual( thirdParty ? [ 'Ontdek', 'Plus (maand)' ] : [ 'Plus (maand)' ] );
 
 	const subscription = after.memberpress_subscriptions.find(
 		( item ) => Number( item.id ) === member.memberpress_subscription_id
@@ -109,7 +110,11 @@ function expectRenewed( member, renewal, before, after ) {
 	expect( transaction.expires_at ).toMatch( / 23:59:59$/ );
 	expect( new Date( transaction.expires_at.replace( ' ', 'T' ) + 'Z' ).getTime() ).toBeGreaterThan( Date.now() );
 
-	expect( eventsSince( after, before ).filter( ( event ) => changeEvents.includes( event ) ) ).toEqual( [] );
+	expect( eventsSince( after, before ) ).not.toContain( 'subscription-stopped' );
+
+	if ( ! thirdParty ) {
+		expect( eventsSince( after, before ).filter( ( event ) => changeEvents.includes( event ) ) ).toEqual( [] );
+	}
 
 	expect( mailSubjects( after ).filter( ( subject ) => subject === stoppedMail ) ).toEqual(
 		mailSubjects( before ).filter( ( subject ) => subject === stoppedMail )
@@ -148,7 +153,7 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 		test( 'direct debit succeeds for a member with an older subscription that was never cancelled', async ( { page }, testInfo ) => {
 			const member = addMember( { gateway, extras: 'old-sub' } );
 
-			const { after } = await renew( page, testInfo, member );
+			const { before, after } = await renew( page, testInfo, member );
 
 			expect( after.active_memberships ).toEqual( [ 'Plus (maand)' ] );
 
@@ -157,11 +162,17 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 			);
 
 			expect( subscription.status ).toBe( 'active' );
+
+			// A renewal is not an upgrade or downgrade, it leaves the other subscription alone.
+			const status = ( state ) =>
+				state.memberpress_subscriptions.find(
+					( item ) => Number( item.id ) === member.old_memberpress_subscription_id
+				).status;
+
+			expect( status( after ) ).toBe( status( before ) );
 		} );
 
 		test( 'a renewal does not email the member that automatic payments have stopped for an older subscription', async ( { page }, testInfo ) => {
-			test.fail( true, 'Known issue: the upgrade path runs on every renewal and `process_cancel_subscription()` ignores the silent flag of MemberPress.' );
-
 			const member = addMember( { gateway, extras: 'old-sub' } );
 
 			const { before, after } = await renew( page, testInfo, member );
@@ -171,14 +182,59 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 			);
 		} );
 
-		test( 'direct debit succeeds while a third party enrolls the member in the free fallback membership', async ( { page }, testInfo ) => {
-			test.fail( true, 'Known issue, reproduces the support report: the paid subscription is cancelled the moment the direct debit succeeds.' );
+		test( 'direct debit of an older subscription that was never cancelled succeeds, the current subscription stays', async ( { page }, testInfo ) => {
+			const member = addMember( { gateway, extras: 'old-sub-due' } );
 
+			// The older subscription could not be cancelled before version 4.11.1, so it is still collected.
+			const renewal = wpJson( 'renew', member.old_memberpress_subscription_id );
+
+			const before = getState( member.user_id );
+
+			// The pending direct debit also gives access to the older membership.
+			expect( before.active_memberships ).toContain( 'Plus (maand)' );
+
+			await documentStep( page, testInfo, '1-pending', before );
+
+			expect( wpJson( 'pay', renewal.pronamic_payment_id ).pronamic_payment_status ).toBe( 'Success' );
+
+			const after = getState( member.user_id );
+
+			await documentStep( page, testInfo, '2-paid', after );
+
+			// A renewal is not an upgrade or downgrade, it leaves the current subscription alone.
+			expect( after.active_memberships ).toContain( 'Plus (maand)' );
+
+			const subscription = after.memberpress_subscriptions.find(
+				( item ) => Number( item.id ) === member.memberpress_subscription_id
+			);
+
+			expect( subscription.status ).toBe( 'active' );
+
+			const pronamicSubscription = after.pronamic_subscriptions.find(
+				( item ) => item.id === member.pronamic_subscription_id
+			);
+
+			expect( pronamicSubscription.status ).toBe( 'Active' );
+
+			const transaction = ( state ) =>
+				state.memberpress_transactions.find(
+					( item ) => Number( item.id ) === member.memberpress_transaction_id
+				);
+
+			expect( transaction( after ).expires_at ).toBe( transaction( before ).expires_at );
+
+			expect( mailSubjects( after ).filter( ( subject ) => subject === stoppedMail ) ).toEqual(
+				mailSubjects( before ).filter( ( subject ) => subject === stoppedMail )
+			);
+		} );
+
+		test( 'direct debit succeeds while a third party enrolls the member in the free fallback membership', async ( { page }, testInfo ) => {
 			const member = addMember( { gateway, extras: 'linked-tag' } );
 
 			const { renewal, before, after } = await renew( page, testInfo, member, { days: 2 } );
 
-			expectRenewed( member, renewal, before, after );
+			// This reproduced the support report: the paid subscription was cancelled the moment the direct debit succeeded.
+			expectRenewed( member, renewal, before, after, { thirdParty: true } );
 		} );
 
 		test( 'direct debit fails, the member falls back to the free membership', async ( { page }, testInfo ) => {

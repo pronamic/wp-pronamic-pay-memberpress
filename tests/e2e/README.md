@@ -22,8 +22,8 @@ npm run e2e
 A run takes about three minutes. Every test adds its own member, so the suite
 can run again without a reset.
 
-Tests marked `test.fail()` document known issues: they pass as long as the
-issue exists and fail once it is fixed, the marker is then removed.
+A failing test is a known issue that is not fixed yet: the tests describe the
+intended behaviour and are not marked as expected failures.
 
 ## How it works
 
@@ -69,7 +69,8 @@ Other commands: `signup <user> <product>` (upgrade), `free <user>`
 (downgrade to the free membership) and `cancel <memberpress-subscription>`.
 `e2e member --with=old-sub,fallback,linked-tag` adds an older subscription
 that was never cancelled, an active fallback transaction or the third-party
-enrollment. `e2e help <command>` describes the options.
+enrollment. With `old-sub-due` the direct debit of that older subscription is
+due today. `e2e help <command>` describes the options.
 
 Log in at http://localhost:8888/wp-admin/ with `admin` / `password` to look at
 the result.

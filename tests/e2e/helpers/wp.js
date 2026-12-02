@@ -59,7 +59,7 @@ function wpJson( ...args ) {
  * @param {Object} options           Options.
  * @param {string} [options.gateway] Payment method key: generic, ideal or dd-ideal.
  * @param {string} [options.product] Membership key.
- * @param {string} [options.extras]  Comma separated extras: old-sub, fallback, linked-tag.
+ * @param {string} [options.extras]  Comma separated extras: old-sub, old-sub-due, fallback, linked-tag.
  * @return {Object} IDs.
  */
 function addMember( { gateway = 'generic', product = 'plus-month', extras = '' } = {} ) {

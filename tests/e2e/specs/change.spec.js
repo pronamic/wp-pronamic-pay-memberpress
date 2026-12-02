@@ -42,8 +42,6 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 		} );
 
 		test( 'upgrade emails the member once and not that automatic payments have stopped', async ( { page }, testInfo ) => {
-			test.fail( true, 'Known issue: the upgrade notice is sent twice and the silent flag of MemberPress is ignored.' );
-
 			const member = addMember( { gateway } );
 
 			await documentStep( page, testInfo, '1-monthly', getState( member.user_id ) );

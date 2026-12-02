@@ -157,7 +157,7 @@ class Command {
 	 * ---
 	 *
 	 * [--with=<extras>]
-	 * : Comma separated extras: `old-sub` (an older subscription in the same group that was never cancelled), `fallback` (an active fallback transaction) and `linked-tag` (a third party enrolls the member in the fallback membership when a recurring payment completes).
+	 * : Comma separated extras: `old-sub` (an older subscription in the same group that was never cancelled), `old-sub-due` (the same, and the direct debit of that older subscription is due today), `fallback` (an active fallback transaction) and `linked-tag` (a third party enrolls the member in the fallback membership when a recurring payment completes).
 	 *
 	 * @param array<int, string>    $args       Arguments.
 	 * @param array<string, string> $assoc_args Associative arguments.
@@ -171,12 +171,14 @@ class Command {
 		$days_overdue = (int) ( $assoc_args['days-overdue'] ?? 0 );
 		$extras       = \array_filter( \explode( ',', $assoc_args['with'] ?? '' ) );
 
+		$with_old_subscription = [] !== \array_intersect( [ 'old-sub', 'old-sub-due' ], $extras );
+
 		$user_id = create_member();
 
 		$result = [];
 
 		// An older subscription in the same group.
-		if ( \in_array( 'old-sub', $extras, true ) ) {
+		if ( $with_old_subscription ) {
 			// In days, the result of `-3 months` depends on the length of the months.
 			$old = signup( $user_id, 'premium-month', $gateway_key, \strtotime( '-90 days' ) );
 
@@ -204,7 +206,7 @@ class Command {
 
 		set_due_date( $result['memberpress_subscription_id'], $result['memberpress_transaction_id'], $due_date );
 
-		if ( \in_array( 'old-sub', $extras, true ) ) {
+		if ( $with_old_subscription ) {
 			/*
 			 * Before version 4.11.1 the old subscription could not be
 			 * cancelled on payment methods without recurring support, restore
@@ -220,6 +222,11 @@ class Command {
 
 			if ( null !== $old_pronamic_subscription ) {
 				$old_pronamic_subscription->set_status( SubscriptionStatus::ACTIVE );
+
+				// The subscription was never cancelled, so its direct debit still runs.
+				if ( \in_array( 'old-sub-due', $extras, true ) ) {
+					$old_pronamic_subscription->set_next_payment_date( new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) );
+				}
 
 				$old_pronamic_subscription->save();
 			}
