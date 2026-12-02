@@ -567,6 +567,39 @@ class Command {
 	}
 
 	/**
+	 * Refund a MemberPress transaction, as the refund button in the MemberPress admin does.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <memberpress-transaction>
+	 * : MemberPress transaction ID.
+	 *
+	 * @param array<int, string> $args Arguments.
+	 * @return void
+	 */
+	public function refund( $args ) {
+		$this->check_environment();
+
+		$transaction = new MeprTransaction( (int) $args[0] );
+
+		$can_refund = $transaction->can( 'process-refunds' );
+
+		$transaction->refund();
+
+		$transaction = new MeprTransaction( (int) $args[0] );
+
+		WP_CLI::line(
+			(string) \wp_json_encode(
+				[
+					'can_refund'  => $can_refund,
+					'status'      => $transaction->status,
+					'refunded_at' => $transaction->refunded_at,
+				]
+			)
+		);
+	}
+
+	/**
 	 * Print the state of a member as JSON.
 	 *
 	 * ## OPTIONS
