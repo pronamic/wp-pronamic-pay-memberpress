@@ -34,3 +34,6 @@
 
 # PHPUnit
 /.phpunit.cache/
+
+# macOS
+.DS_Store
