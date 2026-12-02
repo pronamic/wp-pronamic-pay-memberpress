@@ -284,14 +284,15 @@ function get_pronamic_subscription( $memberpress_subscription_id ) {
  * the redirect to the payment provider, and then marks the mock payment as
  * paid, which runs the normal status update of the integration.
  *
- * @param int    $user_id     User ID.
- * @param string $product_key Membership key, see `get_product_definitions()`.
- * @param string $gateway_key Payment method key, see `get_gateway_definitions()`.
- * @param int    $timestamp   Signup timestamp, in the past to get a subscription that is due.
+ * @param int                  $user_id     User ID.
+ * @param string               $product_key Membership key, see `get_product_definitions()`.
+ * @param string               $gateway_key Payment method key, see `get_gateway_definitions()`.
+ * @param int                  $timestamp   Signup timestamp, in the past to get a subscription that is due.
+ * @param array<string, mixed> $args        Arguments: `limit_cycles`, the number of payments after which the subscription ends.
  * @return array<string, int|string|null>
  * @throws \Exception Throws exception if the base data is missing.
  */
-function signup( $user_id, $product_key, $gateway_key, $timestamp ) {
+function signup( $user_id, $product_key, $gateway_key, $timestamp, $args = [] ) {
 	$data = get_data();
 
 	if ( empty( $data['products'][ $product_key ] ) || empty( $data['gateways'][ $gateway_key ] ) ) {
@@ -322,6 +323,14 @@ function signup( $user_id, $product_key, $gateway_key, $timestamp ) {
 	$memberpress_subscription->period_type = $product->period_type;
 	$memberpress_subscription->status      = MeprSubscription::$pending_str;
 	$memberpress_subscription->created_at  = $created_at;
+
+	$limit_cycles = (int) ( $args['limit_cycles'] ?? 0 );
+
+	if ( $limit_cycles > 0 ) {
+		$memberpress_subscription->limit_cycles        = true;
+		$memberpress_subscription->limit_cycles_num    = $limit_cycles;
+		$memberpress_subscription->limit_cycles_action = 'expire';
+	}
 
 	$memberpress_subscription->store();
 

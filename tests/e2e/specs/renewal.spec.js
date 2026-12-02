@@ -279,5 +279,32 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 			expect( mailSubjects( after ).length - mailSubjects( before ).length ).toBe( 1 );
 			expect( mailSubjects( after ).at( -1 ) ).toBe( '** Payment Receipt' );
 		} );
+
+		test( 'the subscription ends without notices after the last payment cycle', async ( { page }, testInfo ) => {
+			const member = addMember( { gateway, limitCycles: 2 } );
+
+			const { before, after } = await renew( page, testInfo, member );
+
+			const subscription = after.memberpress_subscriptions.find(
+				( item ) => Number( item.id ) === member.memberpress_subscription_id
+			);
+
+			// MemberPress cancels the subscription once the limit of payment cycles is reached.
+			expect( subscription.status ).toBe( 'cancelled' );
+
+			// The member keeps access until the end of the last period.
+			expect( after.active_memberships ).toEqual( [ 'Plus (maand)' ] );
+
+			// The Pronamic subscription has no periods left, it completes by itself.
+			const pronamicSubscription = after.pronamic_subscriptions.find(
+				( item ) => item.id === member.pronamic_subscription_id
+			);
+
+			expect( pronamicSubscription.status ).toBe( 'Active' );
+
+			expect( mailSubjects( after ).filter( ( subject ) => subject === stoppedMail ) ).toEqual(
+				mailSubjects( before ).filter( ( subject ) => subject === stoppedMail )
+			);
+		} );
 	} );
 }

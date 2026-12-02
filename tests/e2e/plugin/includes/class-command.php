@@ -159,6 +159,12 @@ class Command {
 	 * [--with=<extras>]
 	 * : Comma separated extras: `old-sub` (an older subscription in the same group that was never cancelled), `old-sub-due` (the same, and the direct debit of that older subscription is due today) and `fallback` (an active fallback transaction).
 	 *
+	 * [--limit-cycles=<number>]
+	 * : Number of payments after which the subscription ends, 0 for no limit.
+	 * ---
+	 * default: 0
+	 * ---
+	 *
 	 * @param array<int, string>    $args       Arguments.
 	 * @param array<string, string> $assoc_args Associative arguments.
 	 * @return void
@@ -202,7 +208,11 @@ class Command {
 			\min( (int) $due_date->format( 'j' ), (int) $signup_date->format( 't' ) )
 		);
 
-		$result = \array_merge( $result, signup( $user_id, $product_key, $gateway_key, $signup_date->getTimestamp() ) );
+		$signup_args = [
+			'limit_cycles' => (int) ( $assoc_args['limit-cycles'] ?? 0 ),
+		];
+
+		$result = \array_merge( $result, signup( $user_id, $product_key, $gateway_key, $signup_date->getTimestamp(), $signup_args ) );
 
 		set_due_date( $result['memberpress_subscription_id'], $result['memberpress_transaction_id'], $due_date );
 

@@ -68,6 +68,7 @@ Other commands: `signup <user> <product>` (upgrade), `free <user>`
 (downgrade to the free membership), `cancel <memberpress-subscription>`
 and `renew <memberpress-subscription> --manual` (a payment on the renewal page
 of Pronamic Pay instead of a direct debit).
+`e2e member --limit-cycles=2` ends the subscription after two payments.
 `e2e member --with=old-sub,fallback` adds an older subscription that was never
 cancelled or an active fallback transaction. With `old-sub-due` the direct debit of that older subscription is
 due today. `e2e help <command>` describes the options.
