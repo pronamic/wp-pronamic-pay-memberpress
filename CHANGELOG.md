@@ -17,6 +17,7 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 - Fixed the upgrade and downgrade logic of MemberPress running for every renewal payment, it now only runs for the first payment. A renewal payment no longer cancels another subscription of the member in the same group ([#55](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/55)).
 - Fixed the upgrade or downgrade notice being sent twice for the first payment of a subscription.
 - Fixed the "automatic payments stopped" email being sent when MemberPress cancels the old subscription of an upgrade or downgrade silently.
+- Fixed the MemberPress integration being registered twice when Pronamic Pay also bundles it, which ran every action twice and sent emails such as the failed transaction email twice ([#57](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/57)).
 
 ## [4.11.2] - 2026-11-02
 
