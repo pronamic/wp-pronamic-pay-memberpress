@@ -588,6 +588,15 @@ class Extension extends AbstractPluginIntegration {
 					}
 
 					$memberpress_subscription->store();
+
+					/**
+					 * If a limit is set on the payment cycles, MemberPress
+					 * cancels the subscription once the limit is reached.
+					 *
+					 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseRealGateway.php#L350-L352
+					 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/models/MeprSubscription.php#L1449-L1481
+					 */
+					$memberpress_subscription->limit_payment_cycles();
 				}
 
 				/**
