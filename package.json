@@ -32,10 +32,18 @@
 	},
 	"homepage": "http://www.wp-pay.org/extensions/memberpress/",
 	"devDependencies": {
-		"@wordpress/env": "^11.17.0",
+		"@playwright/test": "^1.65.1",
+		"@wordpress/e2e-test-utils-playwright": "^3.3.0",
+		"@wordpress/env": "^12.1.0",
+		"@wordpress/scripts": "^37.1.0",
 		"npm-run-all": "^4.1.5"
 	},
 	"scripts": {
+		"e2e": "wp-scripts test-playwright --config tests/e2e/playwright.config.js",
+		"e2e:setup": "wp-env run cli wp plugin activate memberpress pronamic-pay-memberpress pronamic-pay-memberpress-e2e",
+		"e2e:seed": "npm run e2e:setup && wp-env run cli wp pronamic-pay-memberpress-e2e seed",
+		"e2e:clean": "wp-env run cli wp pronamic-pay-memberpress-e2e clean",
+		"e2e:report": "playwright show-report tests/e2e/artifacts/report",
 		"start": "wp-env start && npm run setup && npm run login",
 		"setup": "npm-run-all setup-*",
 		"setup-mollie": "wp-env run cli wp config set MOLLIE_API_KEY $MOLLIE_API_KEY",

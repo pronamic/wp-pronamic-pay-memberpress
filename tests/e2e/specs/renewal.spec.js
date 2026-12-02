@@ -1,0 +1,203 @@
+/**
+ * Renewals: the follow-up payment of a subscription, a SEPA Direct Debit that
+ * stays pending for a few days before it succeeds or fails.
+ */
+const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+const {
+	wp,
+	wpJson,
+	addMember,
+	getState,
+	mailSubjects,
+	eventsSince,
+	documentStep,
+} = require( '../helpers/wp' );
+
+const stoppedMail = '** Your Automatic Payments Have Been Stopped';
+
+// Events that only belong to a signup or a change of membership.
+const changeEvents = [
+	'subscription-stopped',
+	'subscription-upgraded',
+	'subscription-downgraded',
+	'subscription-changed',
+	'subscription-upgraded-to-recurring',
+	'subscription-upgraded-to-one-time',
+	'subscription-downgraded-to-recurring',
+	'subscription-downgraded-to-one-time',
+];
+
+/**
+ * Start the renewal of a member and let the direct debit succeed.
+ *
+ * @param {import('@playwright/test').Page}     page     Page.
+ * @param {import('@playwright/test').TestInfo} testInfo Test info.
+ * @param {Object}                              member   IDs of the member.
+ * @param {Object}                              options  Options.
+ * @param {number}                              [options.days] Days the direct debit stays pending.
+ * @return {Promise<{before: Object, after: Object}>} State before and after the payment.
+ */
+async function renew( page, testInfo, member, { days = 0 } = {} ) {
+	let renewal;
+	let before;
+	let after;
+
+	await test.step( 'Pronamic Pay starts the follow-up payment, the direct debit is pending', async () => {
+		renewal = wpJson( 'renew', member.memberpress_subscription_id );
+
+		expect( renewal.pronamic_payment_status ).toBe( 'Open' );
+	} );
+
+	if ( days > 0 ) {
+		await test.step( `${ days } days pass, the paid period expires and MemberPress handles the expired transaction`, async () => {
+			wp( 'shift', member.user_id, `--days=${ days }` );
+			wp( 'expire-events' );
+		} );
+	}
+
+	await test.step( 'The member still has access while the direct debit is pending', async () => {
+		before = getState( member.user_id );
+
+		expect( before.active_memberships ).toEqual( [ 'Plus (maand)' ] );
+
+		await documentStep( page, testInfo, '1-pending', before );
+	} );
+
+	await test.step( 'The direct debit succeeds', async () => {
+		const result = wpJson( 'pay', renewal.pronamic_payment_id );
+
+		expect( result.pronamic_payment_status ).toBe( 'Success' );
+
+		after = getState( member.user_id );
+
+		await documentStep( page, testInfo, '2-paid', after );
+	} );
+
+	return { renewal, before, after };
+}
+
+/**
+ * Expect a renewed, active membership without side effects of a signup.
+ *
+ * @param {Object} member  IDs of the member.
+ * @param {Object} renewal IDs of the renewal.
+ * @param {Object} before  State before the payment.
+ * @param {Object} after   State after the payment.
+ */
+function expectRenewed( member, renewal, before, after ) {
+	expect( after.active_memberships ).toEqual( [ 'Plus (maand)' ] );
+
+	const subscription = after.memberpress_subscriptions.find(
+		( item ) => Number( item.id ) === member.memberpress_subscription_id
+	);
+
+	expect( subscription.status ).toBe( 'active' );
+
+	const pronamicSubscription = after.pronamic_subscriptions.find(
+		( item ) => item.id === member.pronamic_subscription_id
+	);
+
+	expect( pronamicSubscription.status ).toBe( 'Active' );
+
+	const transaction = after.memberpress_transactions.find(
+		( item ) => Number( item.id ) === renewal.memberpress_transaction_id
+	);
+
+	expect( transaction.status ).toBe( 'complete' );
+
+	// The end of the paid period, not a moment in the past.
+	expect( transaction.expires_at ).toMatch( / 23:59:59$/ );
+	expect( new Date( transaction.expires_at.replace( ' ', 'T' ) + 'Z' ).getTime() ).toBeGreaterThan( Date.now() );
+
+	expect( eventsSince( after, before ).filter( ( event ) => changeEvents.includes( event ) ) ).toEqual( [] );
+
+	expect( mailSubjects( after ).filter( ( subject ) => subject === stoppedMail ) ).toEqual(
+		mailSubjects( before ).filter( ( subject ) => subject === stoppedMail )
+	);
+}
+
+for ( const gateway of [ 'generic', 'ideal' ] ) {
+	test.describe( `Renewal, payment method ${ gateway }`, () => {
+		test( 'direct debit succeeds the same day', async ( { page }, testInfo ) => {
+			const member = addMember( { gateway } );
+
+			const { renewal, before, after } = await renew( page, testInfo, member );
+
+			expectRenewed( member, renewal, before, after );
+		} );
+
+		test( 'direct debit succeeds after 2 days, the previous period expired in between', async ( { page }, testInfo ) => {
+			const member = addMember( { gateway } );
+
+			const { renewal, before, after } = await renew( page, testInfo, member, { days: 2 } );
+
+			// No fallback while the confirmed transaction of the pending payment gives access.
+			expect( before.memberpress_transactions.filter( ( item ) => 'fallback' === item.txn_type ) ).toEqual( [] );
+
+			expectRenewed( member, renewal, before, after );
+		} );
+
+		test( 'direct debit succeeds while a fallback transaction exists', async ( { page }, testInfo ) => {
+			const member = addMember( { gateway, extras: 'fallback' } );
+
+			const { renewal, before, after } = await renew( page, testInfo, member );
+
+			expectRenewed( member, renewal, before, after );
+		} );
+
+		test( 'direct debit succeeds for a member with an older subscription that was never cancelled', async ( { page }, testInfo ) => {
+			const member = addMember( { gateway, extras: 'old-sub' } );
+
+			const { after } = await renew( page, testInfo, member );
+
+			expect( after.active_memberships ).toEqual( [ 'Plus (maand)' ] );
+
+			const subscription = after.memberpress_subscriptions.find(
+				( item ) => Number( item.id ) === member.memberpress_subscription_id
+			);
+
+			expect( subscription.status ).toBe( 'active' );
+		} );
+
+		test( 'a renewal does not email the member that automatic payments have stopped for an older subscription', async ( { page }, testInfo ) => {
+			test.fail( true, 'Known issue: the upgrade path runs on every renewal and `process_cancel_subscription()` ignores the silent flag of MemberPress.' );
+
+			const member = addMember( { gateway, extras: 'old-sub' } );
+
+			const { before, after } = await renew( page, testInfo, member );
+
+			expect( mailSubjects( after ).filter( ( subject ) => subject === stoppedMail ) ).toEqual(
+				mailSubjects( before ).filter( ( subject ) => subject === stoppedMail )
+			);
+		} );
+
+		test( 'direct debit succeeds while a third party enrolls the member in the free fallback membership', async ( { page }, testInfo ) => {
+			test.fail( true, 'Known issue, reproduces the support report: the paid subscription is cancelled the moment the direct debit succeeds.' );
+
+			const member = addMember( { gateway, extras: 'linked-tag' } );
+
+			const { renewal, before, after } = await renew( page, testInfo, member, { days: 2 } );
+
+			expectRenewed( member, renewal, before, after );
+		} );
+
+		test( 'direct debit fails, the member falls back to the free membership', async ( { page }, testInfo ) => {
+			const member = addMember( { gateway } );
+
+			const renewal = wpJson( 'renew', member.memberpress_subscription_id );
+
+			const result = wpJson( 'pay', renewal.pronamic_payment_id, '--status=failed' );
+
+			expect( result.pronamic_payment_status ).toBe( 'Failure' );
+
+			const state = getState( member.user_id );
+
+			await documentStep( page, testInfo, '1-failed', state );
+
+			expect( state.active_memberships ).toEqual( [ 'Ontdek' ] );
+			expect( state.pronamic_subscriptions[ 0 ].status ).toBe( 'On Hold' );
+			expect( mailSubjects( state ) ).toContain( '** Your Transaction Failed' );
+			expect( mailSubjects( state ) ).not.toContain( stoppedMail );
+		} );
+	} );
+}

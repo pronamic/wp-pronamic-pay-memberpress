@@ -1,0 +1,93 @@
+# End-to-end tests
+
+Scenarios for renewals, upgrades, downgrades and cancellations of MemberPress
+subscriptions that are paid through Pronamic Pay. They run against `wp-env`
+with Playwright and need no account at a payment provider.
+
+## Run
+
+```sh
+npm install
+npx playwright install chromium
+npx wp-env start
+npm run e2e:seed
+npm run e2e
+```
+
+- `npm run e2e -- -g "third party"` runs the tests with a matching title.
+- `npm run e2e:report` opens the HTML report, with the steps, a video, a trace
+  and screenshots of each test.
+- `npm run e2e:clean` removes everything the seed and the tests created.
+
+A run takes about three minutes. Every test adds its own member, so the suite
+can run again without a reset.
+
+Tests marked `test.fail()` document known issues: they pass as long as the
+issue exists and fail once it is fixed, the marker is then removed.
+
+## How it works
+
+| Part | What it does |
+|---|---|
+| `.wp-env.json` | Pronamic Pay from WordPress.org, MemberPress, this repository as the plugin `pronamic-pay-memberpress` and the helper plugin. `JETPACK_AUTOLOAD_DEV` makes the working copy win from the copy that Pronamic Pay bundles. |
+| `plugin/includes/mollie-mock.php` | Answers the requests to `api.mollie.com`. Payments run through the real Pronamic Pay and Mollie gateway code. A recurring payment starts as a pending direct debit. |
+| `plugin/includes/mail-catcher.php` | Remembers emails instead of sending them. |
+| `plugin/includes/third-party.php` | Imitates a plugin that enrolls a member in the free fallback membership when a recurring payment completes. |
+| `plugin/includes/class-command.php` | The `wp pronamic-pay-memberpress-e2e` commands. |
+| `helpers/wp.js` | Runs the commands from Playwright and takes the screenshots. |
+| `specs/` | The scenarios. |
+
+The seed adds a Mollie configuration, three MemberPress payment methods
+(generic "Pronamic", iDEAL and direct debit via iDEAL), the memberships Ontdek
+(free), Plus (maand), Plus (jaar) and Premium (maand) in a group with an
+upgrade path and Ontdek as fallback, a membership in a group without upgrade
+path, and 30 members.
+
+## Walk through a scenario by hand
+
+```sh
+alias e2e='npx wp-env run cli wp pronamic-pay-memberpress-e2e'
+
+# A member whose monthly membership is due, prints the IDs.
+e2e member --gateway=generic
+
+# Start the follow-up payment of the MemberPress subscription.
+e2e renew <memberpress-subscription>
+
+# Two days pass, MemberPress handles the expired transaction.
+e2e shift <user> --days=2
+e2e expire-events
+
+# The direct debit succeeds (or --status=failed).
+e2e pay <pronamic-payment>
+
+# Subscriptions, transactions, events, notes and emails of the member.
+e2e state <user>
+```
+
+Other commands: `signup <user> <product>` (upgrade), `free <user>`
+(downgrade to the free membership) and `cancel <memberpress-subscription>`.
+`e2e member --with=old-sub,fallback,linked-tag` adds an older subscription
+that was never cancelled, an active fallback transaction or the third-party
+enrollment. `e2e help <command>` describes the options.
+
+Log in at http://localhost:8888/wp-admin/ with `admin` / `password` to look at
+the result.
+
+## Screenshots and videos
+
+- `artifacts/screenshots/<test>/<step>-<screen>.png`: the MemberPress
+  subscriptions and transactions of the member and the Pronamic Pay
+  subscription, at each documented step.
+- `artifacts/test-results/<test>/video.webm` and `trace.zip`.
+- `artifacts/report/`: the HTML report.
+
+## Limits
+
+- The Mollie mock tests this integration and the Mollie gateway, not Mollie.
+- Pronamic Pay only starts a follow-up payment within a day of the next
+  payment date. A direct debit that stays pending for days is simulated by
+  starting the payment first and moving the MemberPress dates back after
+  (`shift`).
+- `.wp-env.json` pins the MemberPress version, change the tag to test another
+  one.
