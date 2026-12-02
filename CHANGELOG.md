@@ -6,6 +6,13 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 
 ## [Unreleased][unreleased]
 
+### Fixed
+
+- Fixed cancellation of a subscription at the moment its renewal payment succeeds, for example when another plugin enrolls the member in the free fallback membership of the group while the renewal is processed. The cancellation is ignored with a note on the subscription, and the expiration date of the renewal transaction is restored.
+- Fixed the upgrade and downgrade logic of MemberPress running for every renewal payment, it now only runs for the first payment. A renewal no longer cancels another subscription of the member in the same group.
+- Fixed the upgrade or downgrade notice being sent twice for the first payment of a subscription.
+- Fixed the "automatic payments stopped" email being sent when MemberPress cancels the old subscription of an upgrade or downgrade silently.
+
 ## [4.11.2] - 2026-11-02
 
 ### Composer

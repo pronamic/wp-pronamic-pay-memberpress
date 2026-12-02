@@ -24,6 +24,7 @@ use Pronamic\WordPress\Money\Money;
 use Pronamic\WordPress\Money\TaxedMoney;
 use Pronamic\WordPress\Number\Number;
 use Pronamic\WordPress\Pay\Core\PaymentMethods;
+use Pronamic\WordPress\Pay\Extensions\MemberPress\Extension;
 use Pronamic\WordPress\Pay\Extensions\MemberPress\MemberPress;
 use Pronamic\WordPress\Pay\Extensions\MemberPress\Pronamic;
 use Pronamic\WordPress\Pay\Payments\Payment;
@@ -598,6 +599,16 @@ class Gateway extends MeprBaseRealGateway {
 			return;
 		}
 
+		/**
+		 * The subscription whose renewal payment is being completed can not
+		 * be the old subscription of an upgrade or downgrade.
+		 */
+		if ( Extension::is_renewing_subscription( (int) $subscription_id ) ) {
+			$pronamic_subscription->add_note( __( 'Cancellation by MemberPress ignored: the renewal payment of this subscription was being completed.', 'pronamic_ideal' ) );
+
+			return;
+		}
+
 		// Add note.
 		$note = sprintf(
 			/* translators: %s: extension name */
@@ -626,8 +637,17 @@ class Gateway extends MeprBaseRealGateway {
 
 		$memberpress_subscription->limit_reached_actions();
 
-		// Send cancelled subscription notices.
-		MeprUtils::send_cancelled_sub_notices( $memberpress_subscription );
+		/**
+		 * Send cancelled subscription notices, unless MemberPress asked for a
+		 * silent cancellation, as it does for the old subscription of an
+		 * upgrade or downgrade.
+		 *
+		 * @link https://github.com/pronamic/memberpress/blob/v1.12.15/app/gateways/MeprArtificialGateway.php#L494-L496
+		 */
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Flag set by MemberPress itself.
+		if ( ! isset( $_REQUEST['silent'] ) || false === (bool) $_REQUEST['silent'] ) {
+			MeprUtils::send_cancelled_sub_notices( $memberpress_subscription );
+		}
 	}
 
 	/**
