@@ -37,27 +37,6 @@ class Extension extends AbstractPluginIntegration {
 	const SLUG = 'memberpress';
 
 	/**
-	 * ID of the MemberPress subscription whose renewal payment is being completed.
-	 *
-	 * @var int|null
-	 */
-	private static $renewing_subscription_id;
-
-	/**
-	 * Check if the renewal payment of a MemberPress subscription is being completed right now.
-	 *
-	 * A subscription that is being renewed can not be the old subscription of
-	 * an upgrade or downgrade, `Gateway::process_cancel_subscription()` uses
-	 * this to refuse such a cancellation.
-	 *
-	 * @param int $memberpress_subscription_id MemberPress subscription ID.
-	 * @return bool
-	 */
-	public static function is_renewing_subscription( $memberpress_subscription_id ) {
-		return null !== self::$renewing_subscription_id && self::$renewing_subscription_id === (int) $memberpress_subscription_id;
-	}
-
-	/**
 	 * Construct MemberPress plugin integration.
 	 *
 	 * @param array<string, mixed> $args Arguments.
@@ -565,150 +544,80 @@ class Extension extends AbstractPluginIntegration {
 
 				break;
 			case PaymentStatus::SUCCESS:
+				$memberpress_gateway->record_payment();
+
+				$memberpress_transaction->trans_num = $payment->get_transaction_id();
+				$memberpress_transaction->txn_type  = MeprTransaction::$payment_str;
+				$memberpress_transaction->status    = MeprTransaction::$complete_str;
+
 				/**
 				 * A follow-up payment renews an existing subscription, it is
 				 * not a signup, upgrade or downgrade.
 				 */
-				$is_renewal = 'recurring' === $payment->get_meta( 'mollie_sequence_type' );
+				$is_follow_up_payment = ( 'recurring' === $payment->get_meta( 'mollie_sequence_type' ) );
 
-				$memberpress_subscription_id = $memberpress_transaction->subscription_id;
+				/**
+				 * MemberPress subscription.
+				 *
+				 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/models/MeprTransaction.php#L605-L620
+				 */
+				$memberpress_subscription = $memberpress_transaction->subscription();
 
-				if ( $is_renewal && \is_numeric( $memberpress_subscription_id ) && $memberpress_subscription_id > 0 ) {
-					self::$renewing_subscription_id = (int) $memberpress_subscription_id;
+				/**
+				 * The upgrade and downgrade logic of MemberPress cancels the
+				 * old subscription of the member in the group. As in the
+				 * gateways of MemberPress it runs for the first payment only
+				 * and once: for the subscription, or for the transaction of
+				 * a one-time payment.
+				 *
+				 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseRealGateway.php#L191-L358
+				 */
+				if ( ! $is_follow_up_payment && ! $memberpress_subscription instanceof MeprSubscription ) {
+					$this->process_transition( $memberpress_transaction, $memberpress_gateway );
 				}
 
-				try {
-					$this->complete_transaction( $payment, $memberpress_transaction, $memberpress_gateway, $is_renewal );
-				} finally {
-					self::$renewing_subscription_id = null;
+				$memberpress_transaction->store();
+
+				if ( $memberpress_subscription instanceof MeprSubscription ) {
+					$memberpress_subscription->status = MeprSubscription::$active_str;
+
+					if ( ! $is_follow_up_payment ) {
+						$this->process_transition( $memberpress_subscription, $memberpress_gateway );
+					}
+
+					$memberpress_subscription->store();
 				}
+
+				/**
+				 * Send signup notices.
+				 *
+				 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/lib/MeprUtils.php#L1361-L1390
+				 */
+				if ( ! $is_follow_up_payment ) {
+					MeprUtils::send_signup_notices( $memberpress_transaction );
+				}
+
+				/**
+				 * Send transaction receipt notices.
+				 *
+				 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/lib/MeprUtils.php#L1396-L1418
+				 */
+				MeprUtils::send_transaction_receipt_notices( $memberpress_transaction );
+
+				/**
+				 * Payment fulfilled.
+				 *
+				 * @ignore Private action for now.
+				 * @param Payment $payment Payment.
+				 * @link https://github.com/pronamic/wp-pronamic-pay-mollie/issues/18#issuecomment-1373362874
+				 */
+				\do_action( 'pronamic_pay_payment_fulfilled', $payment );
 
 				break;
 			case PaymentStatus::OPEN:
 			default:
 				break;
 		}
-	}
-
-	/**
-	 * Complete the MemberPress transaction of a successful payment.
-	 *
-	 * @param Payment         $payment                 Payment.
-	 * @param MeprTransaction $memberpress_transaction MemberPress transaction.
-	 * @param Gateway         $memberpress_gateway     MemberPress gateway.
-	 * @param bool            $is_renewal              Whether the payment renews an existing subscription.
-	 * @return void
-	 */
-	private function complete_transaction( Payment $payment, MeprTransaction $memberpress_transaction, Gateway $memberpress_gateway, $is_renewal ) {
-		$memberpress_gateway->record_payment();
-
-		$memberpress_transaction->trans_num = $payment->get_transaction_id();
-		$memberpress_transaction->txn_type  = MeprTransaction::$payment_str;
-		$memberpress_transaction->status    = MeprTransaction::$complete_str;
-
-		/**
-		 * MemberPress subscription.
-		 *
-		 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/models/MeprTransaction.php#L605-L620
-		 */
-		$memberpress_subscription = $memberpress_transaction->subscription();
-
-		/**
-		 * The upgrade and downgrade logic of MemberPress, which cancels the
-		 * old subscription in a group, only belongs to the first payment.
-		 * The gateways of MemberPress do not run it for renewals either, and
-		 * run it once: for the subscription, or for the transaction of a
-		 * one-time payment.
-		 *
-		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseRealGateway.php
-		 */
-		if ( ! $is_renewal && ! $memberpress_subscription instanceof MeprSubscription ) {
-			$this->process_transition( $memberpress_transaction, $memberpress_gateway );
-		}
-
-		$memberpress_transaction->store();
-
-		if ( $memberpress_subscription instanceof MeprSubscription ) {
-			$memberpress_subscription->status = MeprSubscription::$active_str;
-
-			if ( ! $is_renewal ) {
-				$this->process_transition( $memberpress_subscription, $memberpress_gateway );
-			}
-
-			$memberpress_subscription->store();
-		}
-
-		/**
-		 * Send signup notices.
-		 *
-		 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/lib/MeprUtils.php#L1361-L1390
-		 */
-		if ( ! $is_renewal ) {
-			MeprUtils::send_signup_notices( $memberpress_transaction );
-		}
-
-		/**
-		 * Send transaction receipt notices.
-		 *
-		 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/lib/MeprUtils.php#L1396-L1418
-		 */
-		MeprUtils::send_transaction_receipt_notices( $memberpress_transaction );
-
-		/**
-		 * Payment fulfilled.
-		 *
-		 * @ignore Private action for now.
-		 * @param Payment $payment Payment.
-		 * @link https://github.com/pronamic/wp-pronamic-pay-mollie/issues/18#issuecomment-1373362874
-		 */
-		\do_action( 'pronamic_pay_payment_fulfilled', $payment );
-
-		if ( $is_renewal ) {
-			$this->restore_transaction_expiration( $memberpress_transaction );
-		}
-	}
-
-	/**
-	 * Restore the expiration date of a renewal transaction.
-	 *
-	 * Other code can treat the subscription that is being renewed as the old
-	 * subscription of an upgrade or downgrade, for example when the member is
-	 * enrolled in another membership of the group while the renewal is
-	 * processed. MemberPress then expires the transactions of the
-	 * subscription directly in the database, which takes away the period the
-	 * member just paid for.
-	 *
-	 * @link https://github.com/pronamic/memberpress/blob/v1.12.15/app/models/MeprSubscription.php#L1378-L1393
-	 * @param MeprTransaction $memberpress_transaction MemberPress transaction.
-	 * @return void
-	 */
-	private function restore_transaction_expiration( MeprTransaction $memberpress_transaction ) {
-		global $wpdb;
-
-		$memberpress_transaction_id = $memberpress_transaction->id;
-
-		if ( ! \is_numeric( $memberpress_transaction_id ) ) {
-			return;
-		}
-
-		$current = MemberPress::get_transaction_by_id( (int) $memberpress_transaction_id );
-
-		if ( null === $current || $current->expires_at === $memberpress_transaction->expires_at ) {
-			return;
-		}
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Storing the transaction would run the MemberPress hooks again.
-		$wpdb->update(
-			$wpdb->prefix . 'mepr_transactions',
-			[
-				'expires_at' => $memberpress_transaction->expires_at,
-			],
-			[
-				'id' => (int) $memberpress_transaction_id,
-			],
-			[ '%s' ],
-			[ '%d' ]
-		);
 	}
 
 	/**

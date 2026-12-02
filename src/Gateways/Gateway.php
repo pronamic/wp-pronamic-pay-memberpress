@@ -24,7 +24,6 @@ use Pronamic\WordPress\Money\Money;
 use Pronamic\WordPress\Money\TaxedMoney;
 use Pronamic\WordPress\Number\Number;
 use Pronamic\WordPress\Pay\Core\PaymentMethods;
-use Pronamic\WordPress\Pay\Extensions\MemberPress\Extension;
 use Pronamic\WordPress\Pay\Extensions\MemberPress\MemberPress;
 use Pronamic\WordPress\Pay\Extensions\MemberPress\Pronamic;
 use Pronamic\WordPress\Pay\Payments\Payment;
@@ -599,16 +598,6 @@ class Gateway extends MeprBaseRealGateway {
 			return;
 		}
 
-		/**
-		 * The subscription whose renewal payment is being completed can not
-		 * be the old subscription of an upgrade or downgrade.
-		 */
-		if ( Extension::is_renewing_subscription( (int) $subscription_id ) ) {
-			$pronamic_subscription->add_note( __( 'Cancellation by MemberPress ignored: the renewal payment of this subscription was being completed.', 'pronamic-pay-memberpress' ) );
-
-			return;
-		}
-
 		// Add note.
 		$note = sprintf(
 			/* translators: %s: extension name */
@@ -625,7 +614,28 @@ class Gateway extends MeprBaseRealGateway {
 			$pronamic_subscription->save();
 		}
 
-		// Cancel MemberPress subscription.
+		$this->record_cancel_subscription( $memberpress_subscription );
+	}
+
+	/**
+	 * Record cancel subscription.
+	 *
+	 * MemberPress passes its flags for a cancellation through the request:
+	 * `silent` is set when the cancellation notices should not be sent, as
+	 * for the old subscription of an upgrade or downgrade. The gateways of
+	 * MemberPress read the flag in this method.
+	 *
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L439-L446
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprArtificialGateway.php#L532-L562
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/models/MeprSubscription.php#L2136-L2142
+	 * @param MeprSubscription|null $memberpress_subscription MemberPress subscription.
+	 * @return void
+	 */
+	public function record_cancel_subscription( ?MeprSubscription $memberpress_subscription = null ) {
+		if ( null === $memberpress_subscription ) {
+			return;
+		}
+
 		$memberpress_subscription->status = MeprSubscription::$cancelled_str;
 
 		$memberpress_subscription->store();
@@ -637,27 +647,10 @@ class Gateway extends MeprBaseRealGateway {
 
 		$memberpress_subscription->limit_reached_actions();
 
-		/**
-		 * Send cancelled subscription notices, unless MemberPress asked for a
-		 * silent cancellation, as it does for the old subscription of an
-		 * upgrade or downgrade.
-		 *
-		 * @link https://github.com/pronamic/memberpress/blob/v1.12.15/app/gateways/MeprArtificialGateway.php#L494-L496
-		 */
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Flag set by MemberPress itself.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Flag set by MemberPress in the same request.
 		if ( ! isset( $_REQUEST['silent'] ) || false === (bool) $_REQUEST['silent'] ) {
 			MeprUtils::send_cancelled_sub_notices( $memberpress_subscription );
 		}
-	}
-
-	/**
-	 * Record cancel subscription.
-	 *
-	 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/lib/MeprBaseGateway.php#L238-L242
-	 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/gateways/MeprStripeGateway.php#L1717-L1753
-	 * @return void
-	 */
-	public function record_cancel_subscription() {
 	}
 
 	/**
