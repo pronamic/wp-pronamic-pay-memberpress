@@ -14,7 +14,7 @@ npm run e2e:seed
 npm run e2e
 ```
 
-- `npm run e2e -- -g "third party"` runs the tests with a matching title.
+- `npm run e2e -- -g "older subscription"` runs the tests with a matching title.
 - `npm run e2e:report` opens the HTML report, with the steps, a video, a trace
   and screenshots of each test.
 - `npm run e2e:clean` removes everything the seed and the tests created.
@@ -32,7 +32,6 @@ intended behaviour and are not marked as expected failures.
 | `.wp-env.json` | Pronamic Pay from WordPress.org, MemberPress, this repository as the plugin `pronamic-pay-memberpress` and the helper plugin. `JETPACK_AUTOLOAD_DEV` makes the working copy win from the copy that Pronamic Pay bundles. |
 | `plugin/includes/mollie-mock.php` | Answers the requests to `api.mollie.com`. Payments run through the real Pronamic Pay and Mollie gateway code. A recurring payment starts as a pending direct debit. |
 | `plugin/includes/mail-catcher.php` | Remembers emails instead of sending them. |
-| `plugin/includes/third-party.php` | Imitates a plugin that enrolls a member in the free fallback membership when a recurring payment completes. |
 | `plugin/includes/class-command.php` | The `wp pronamic-pay-memberpress-e2e` commands. |
 | `helpers/wp.js` | Runs the commands from Playwright and takes the screenshots. |
 | `specs/` | The scenarios. |
@@ -67,9 +66,8 @@ e2e state <user>
 
 Other commands: `signup <user> <product>` (upgrade), `free <user>`
 (downgrade to the free membership) and `cancel <memberpress-subscription>`.
-`e2e member --with=old-sub,fallback,linked-tag` adds an older subscription
-that was never cancelled, an active fallback transaction or the third-party
-enrollment. With `old-sub-due` the direct debit of that older subscription is
+`e2e member --with=old-sub,fallback` adds an older subscription that was never
+cancelled or an active fallback transaction. With `old-sub-due` the direct debit of that older subscription is
 due today. `e2e help <command>` describes the options.
 
 Log in at http://localhost:8888/wp-admin/ with `admin` / `password` to look at

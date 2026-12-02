@@ -21,7 +21,6 @@ if ( ! \defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/includes/mollie-mock.php';
 require_once __DIR__ . '/includes/mail-catcher.php';
-require_once __DIR__ . '/includes/third-party.php';
 
 if ( \defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once __DIR__ . '/includes/data.php';

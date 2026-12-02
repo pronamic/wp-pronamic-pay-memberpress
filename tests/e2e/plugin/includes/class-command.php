@@ -157,7 +157,7 @@ class Command {
 	 * ---
 	 *
 	 * [--with=<extras>]
-	 * : Comma separated extras: `old-sub` (an older subscription in the same group that was never cancelled), `old-sub-due` (the same, and the direct debit of that older subscription is due today), `fallback` (an active fallback transaction) and `linked-tag` (a third party enrolls the member in the fallback membership when a recurring payment completes).
+	 * : Comma separated extras: `old-sub` (an older subscription in the same group that was never cancelled), `old-sub-due` (the same, and the direct debit of that older subscription is due today) and `fallback` (an active fallback transaction).
 	 *
 	 * @param array<int, string>    $args       Arguments.
 	 * @param array<string, string> $assoc_args Associative arguments.
@@ -236,10 +236,6 @@ class Command {
 			$transaction = new MeprTransaction( $result['memberpress_transaction_id'] );
 
 			$result['fallback_memberpress_transaction_id'] = (int) $transaction->create_fallback_transaction();
-		}
-
-		if ( \in_array( 'linked-tag', $extras, true ) ) {
-			\update_user_meta( $user_id, '_pronamic_pay_memberpress_e2e_linked_tag', '1' );
 		}
 
 		WP_CLI::line( (string) \wp_json_encode( $result ) );
