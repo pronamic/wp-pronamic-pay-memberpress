@@ -11,7 +11,9 @@
 namespace Pronamic\WordPress\Pay\Extensions\MemberPress;
 
 use MeprSubscription;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Pronamic\WordPress\Pay\Subscriptions\SubscriptionStatus;
+use Yoast\PHPUnitPolyfills\TestCases\TestCase;
 
 /**
  * Subscription statuses test
@@ -19,15 +21,14 @@ use Pronamic\WordPress\Pay\Subscriptions\SubscriptionStatus;
  * @version 2.0.1
  * @since   2.0.1
  */
-class SubscriptionStatusesTest extends \PHPUnit_Framework_TestCase {
+class SubscriptionStatusesTest extends TestCase {
 	/**
 	 * Test transform.
-	 *
-	 * @dataProvider status_matrix_provider
 	 *
 	 * @param string $memberpress_status MemberPress status.
 	 * @param string $expected           Expected WordPress Pay status.
 	 */
+	#[DataProvider( 'status_matrix_provider' )]
 	public function test_transform( $memberpress_status, $expected ) {
 		$status = SubscriptionStatuses::transform( $memberpress_status );
 
@@ -39,7 +40,7 @@ class SubscriptionStatusesTest extends \PHPUnit_Framework_TestCase {
 	 *
 	 * @return array
 	 */
-	public function status_matrix_provider() {
+	public static function status_matrix_provider() {
 		return [
 			[ MeprSubscription::$pending_str, SubscriptionStatus::OPEN ],
 			[ MeprSubscription::$active_str, SubscriptionStatus::ACTIVE ],

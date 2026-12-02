@@ -10,12 +10,12 @@
 
 namespace Pronamic\WordPress\Pay\Extensions\MemberPress;
 
-use PHPUnit_Framework_TestCase;
+use Yoast\PHPUnitPolyfills\TestCases\TestCase;
 
 /**
  * MemberPress test class
  */
-class MemberPressTest extends PHPUnit_Framework_TestCase {
+class MemberPressTest extends TestCase {
 	/**
 	 * Test class.
 	 */
