@@ -607,8 +607,21 @@ class Gateway extends MeprBaseRealGateway {
 
 		$pronamic_subscription->add_note( $note );
 
+		/**
+		 * MemberPress sets the `expire` flag when the limit of payment
+		 * cycles is reached. The Pronamic subscription then completes by
+		 * itself, as its phase has the same number of periods, so it is not
+		 * cancelled. The gateways of MemberPress do not cancel the
+		 * subscription at the payment provider in that case either.
+		 *
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/models/MeprSubscription.php#L1449-L1481
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprPayPalStandardGateway.php#L938-L950
+		 */
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Flag set by MemberPress in the same request.
+		$is_limit_reached = isset( $_REQUEST['expire'] );
+
 		// The status of canceled or completed subscriptions will not be changed automatically.
-		if ( ! in_array( $pronamic_subscription->get_status(), [ SubscriptionStatus::CANCELLED, SubscriptionStatus::COMPLETED ], true ) ) {
+		if ( ! $is_limit_reached && ! in_array( $pronamic_subscription->get_status(), [ SubscriptionStatus::CANCELLED, SubscriptionStatus::COMPLETED ], true ) ) {
 			$pronamic_subscription->set_status( SubscriptionStatus::CANCELLED );
 
 			$pronamic_subscription->save();
@@ -621,12 +634,14 @@ class Gateway extends MeprBaseRealGateway {
 	 * Record cancel subscription.
 	 *
 	 * MemberPress passes its flags for a cancellation through the request:
-	 * `silent` is set when the cancellation notices should not be sent, as
-	 * for the old subscription of an upgrade or downgrade. The gateways of
-	 * MemberPress read the flag in this method.
+	 * `expire` is set when the limit of payment cycles is reached, `silent`
+	 * when the cancellation notices should not be sent, as for the old
+	 * subscription of an upgrade or downgrade. The gateways of MemberPress
+	 * read the flags in this method.
 	 *
 	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L439-L446
 	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprArtificialGateway.php#L532-L562
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/models/MeprSubscription.php#L1449-L1481
 	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/models/MeprSubscription.php#L2136-L2142
 	 * @param MeprSubscription|null $memberpress_subscription MemberPress subscription.
 	 * @return void
@@ -640,12 +655,10 @@ class Gateway extends MeprBaseRealGateway {
 
 		$memberpress_subscription->store();
 
-		// Expire the grace period (confirmation) if no completed payments have come through.
-		if ( (int) $memberpress_subscription->txn_count <= 0 ) {
-			$memberpress_subscription->expire_txns();
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Flag set by MemberPress in the same request.
+		if ( isset( $_REQUEST['expire'] ) ) {
+			$memberpress_subscription->limit_reached_actions();
 		}
-
-		$memberpress_subscription->limit_reached_actions();
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Flag set by MemberPress in the same request.
 		if ( ! isset( $_REQUEST['silent'] ) || false === (bool) $_REQUEST['silent'] ) {
