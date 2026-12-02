@@ -30,7 +30,7 @@ function get_mails() {
 		$to = $atts['to'] ?? [];
 
 		if ( ! \is_array( $to ) ) {
-			$to = \array_map( 'trim', \explode( ',', (string) $to ) );
+			$to = \array_map( trim( ... ), \explode( ',', (string) $to ) );
 		}
 
 		$mails = get_mails();
