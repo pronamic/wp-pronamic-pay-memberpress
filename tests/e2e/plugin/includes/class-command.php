@@ -319,10 +319,14 @@ class Command {
 	 * <memberpress-subscription>
 	 * : MemberPress subscription ID.
 	 *
-	 * @param array<int, string> $args Arguments.
+	 * [--manual]
+	 * : Start the payment as the member does on the renewal page of Pronamic Pay, instead of the automatic direct debit. The payment stays open until the member pays.
+	 *
+	 * @param array<int, string>    $args       Arguments.
+	 * @param array<string, string> $assoc_args Associative arguments.
 	 * @return void
 	 */
-	public function renew( $args ) {
+	public function renew( $args, $assoc_args = [] ) {
 		$this->check_environment();
 
 		$subscription = get_pronamic_subscription( (int) $args[0] );
@@ -336,9 +340,29 @@ class Command {
 			$subscription->get_payments()
 		);
 
-		$controller = new SubscriptionsFollowUpPaymentsController();
+		if ( isset( $assoc_args['manual'] ) ) {
+			/*
+			 * The renewal page of Pronamic Pay starts a payment for the
+			 * period without the `mollie_sequence_type` meta of a direct
+			 * debit, and lets the member choose the payment method.
+			 */
+			$period = $subscription->get_next_period();
 
-		$controller->create_subscription_follow_up_payment( $subscription );
+			if ( null === $period ) {
+				WP_CLI::error( 'The subscription has no next period.' );
+			}
+
+			$payment = $period->new_payment();
+
+			$payment->set_lines( $subscription->get_lines() );
+			$payment->set_payment_method( null );
+
+			Plugin::start_payment( $payment );
+		} else {
+			$controller = new SubscriptionsFollowUpPaymentsController();
+
+			$controller->create_subscription_follow_up_payment( $subscription );
+		}
 
 		$subscription->save();
 
