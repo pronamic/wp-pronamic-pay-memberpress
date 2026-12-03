@@ -474,7 +474,19 @@ class Extension extends AbstractPluginIntegration {
 		}
 
 		foreach ( $subscriptions as $subscription ) {
+			/**
+			 * Rebuilding the phases sets the next payment date to the start
+			 * of the first phase if it is empty, as after the last period.
+			 * The next payment date of an existing subscription is kept, so
+			 * the first period is not paid again.
+			 *
+			 * @link https://github.com/pronamic/wp-pay-core/blob/v4.36.0/src/Subscriptions/Subscription.php#L680-L686
+			 */
+			$next_payment_date = $subscription->get_next_payment_date();
+
 			Pronamic::update_subscription_phases( $subscription, $memberpress_subscription );
+
+			$subscription->set_next_payment_date( $next_payment_date );
 
 			$subscription->save();
 		}
