@@ -12,6 +12,7 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 - Requires PHP 8.3 or higher.
 - Modernized code with Rector to PHP 8.3.
 - Requires WordPress 6.8 or higher. Removed dead code from the gateway, the unused `email` and `sandbox` gateway settings and the unused `Extension::SLUG` constant, and updated the repository URLs in `composer.json` and `package.json` ([#103](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/103)).
+- Marked the gateways for Bitcoin, Direct Debit via SOFORT, Giropay and SOFORT Banking as deprecated in their name, such as "Pronamic - Giropay (deprecated)" in the list of gateways in the MemberPress settings, as payment providers no longer offer these payment methods. The gateways stay for existing installations ([#115](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/115)).
 
 ### Fixed
 

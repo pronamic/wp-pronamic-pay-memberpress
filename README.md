@@ -44,13 +44,10 @@ Each payment method is a separate gateway in **MemberPress → Settings → Paym
 | Apple Pay                   | `MeprApplePayGateway`              |
 | Bancontact                  | `MeprMisterCashGateway`            |
 | Bank transfer               | `MeprBankTransferGateway`          |
-| Bitcoin                     | `MeprBitcoinGateway`               |
 | Credit card                 | `MeprCreditCardGateway`            |
 | Direct Debit (SEPA)         | `MeprDirectDebitGateway`           |
 | Direct Debit via Bancontact | `MeprDirectDebitBancontactGateway` |
 | Direct Debit via iDEAL      | `MeprDirectDebitIDealGateway`      |
-| Direct Debit via SOFORT     | `MeprDirectDebitSofortGateway`     |
-| Giropay                     | `MeprGiropayGateway`               |
 | iDEAL                       | `MeprIDealGateway`                 |
 | iDEAL in3                   | `MeprIn3Gateway`                   |
 | Klarna Pay Later            | `MeprKlarnaPayLaterGateway`        |
@@ -58,8 +55,9 @@ Each payment method is a separate gateway in **MemberPress → Settings → Paym
 | Klarna Pay Over Time        | `MeprKlarnaPayOverTimeGateway`     |
 | PayPal                      | `MeprPronamicPayPalGateway`        |
 | Przelewy24                  | `MeprPrzelewy24Gateway`            |
-| SOFORT Banking              | `MeprSofortGateway`                |
 | Any method of your provider | `MeprPronamicGateway`              |
+
+**Deprecated payment methods.** Payment providers no longer offer Bitcoin (`MeprBitcoinGateway`), Direct Debit via SOFORT (`MeprDirectDebitSofortGateway`), Giropay (`MeprGiropayGateway`) and SOFORT Banking (`MeprSofortGateway`). Their gateways still exist for existing installations and are marked as deprecated in the MemberPress settings. Don't add them to a new installation.
 
 **Recurring memberships** are offered for a payment method only when your payment provider supports recurring payments for it. The add-on asks Pronamic Pay for these capabilities at runtime. If the method doesn't support recurring payments, MemberPress only offers it for one-time memberships, and the pause, resume and trial features are switched off. Recurring payments are [currently supported with Mollie](https://www.pronamicpay.com/connections/mollie-memberpress/).
 
