@@ -15,8 +15,7 @@ use Pronamic\WordPress\Pay\Core\PaymentMethods;
 /**
  * WordPress pay MemberPress Przelewy24 gateway
  *
- * @version 3.1.0
- * @since   2.2.0
+ * @since 2.2.0
  */
 class Przelewy24Gateway extends Gateway {
 	/**

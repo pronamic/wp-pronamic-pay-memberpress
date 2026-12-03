@@ -15,8 +15,7 @@ use Pronamic\WordPress\Pay\Core\PaymentMethods;
 /**
  * WordPress pay MemberPress Bitcoin gateway
  *
- * @version 3.1.0
- * @since   1.0.5
+ * @since 1.0.5
  */
 class BitcoinGateway extends Gateway {
 	/**

@@ -15,8 +15,7 @@ use Pronamic\WordPress\Pay\Core\PaymentMethods;
 /**
  * WordPress pay MemberPress Direct Debit mandate via Bancontact gateway
  *
- * @version 3.1.0
- * @since   1.0.6
+ * @since 1.0.6
  */
 class DirectDebitBancontactGateway extends Gateway {
 	/**

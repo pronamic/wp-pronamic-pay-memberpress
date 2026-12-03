@@ -28,8 +28,8 @@
 	],
 	"support": {
 		"email": "support@wp-pay.org",
-		"issues": "https://github.com/wp-pay-extensions/memberpress/issues",
-		"source": "https://github.com/wp-pay-extensions/memberpress"
+		"issues": "https://github.com/pronamic/wp-pronamic-pay-memberpress/issues",
+		"source": "https://github.com/pronamic/wp-pronamic-pay-memberpress"
 	},
 	"autoload": {
 		"psr-4": {

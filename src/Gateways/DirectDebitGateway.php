@@ -15,8 +15,7 @@ use Pronamic\WordPress\Pay\Core\PaymentMethods;
 /**
  * WordPress pay MemberPress direct debit gateway
  *
- * @version 3.1.0
- * @since   1.0.0
+ * @since 1.0.0
  */
 class DirectDebitGateway extends Gateway {
 	/**

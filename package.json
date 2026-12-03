@@ -4,7 +4,7 @@
 	"description": "MemberPress driver for the WordPress payment processing library.",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/wp-pay-extensions/memberpress"
+		"url": "https://github.com/pronamic/wp-pronamic-pay-memberpress"
 	},
 	"keywords": [
 		"wordpress",
@@ -28,7 +28,7 @@
 	],
 	"license": "GPL-3.0",
 	"bugs": {
-		"url": "https://github.com/wp-pay-extensions/memberpress/issues"
+		"url": "https://github.com/pronamic/wp-pronamic-pay-memberpress/issues"
 	},
 	"homepage": "http://www.wp-pay.org/extensions/memberpress/",
 	"devDependencies": {

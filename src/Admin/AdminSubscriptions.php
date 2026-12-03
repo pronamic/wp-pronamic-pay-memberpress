@@ -16,8 +16,7 @@ use WP_Query;
 /**
  * Admin subscriptions
  *
- * @version 3.1.0
- * @since   1.0.0
+ * @since 1.0.0
  */
 class AdminSubscriptions {
 	/**

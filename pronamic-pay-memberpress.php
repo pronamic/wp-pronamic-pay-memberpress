@@ -5,7 +5,7 @@
  * Description: Extend the Pronamic Pay plugin with MemberPress support to receive payments through a variety of payment providers.
  *
  * Version: 4.11.2
- * Requires at least: 4.7
+ * Requires at least: 6.8
  * Requires PHP: 8.3
  *
  * Author: Pronamic

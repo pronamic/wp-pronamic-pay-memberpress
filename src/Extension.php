@@ -32,13 +32,6 @@ use Pronamic\WordPress\Pay\Subscriptions\SubscriptionStatus;
  */
 class Extension extends AbstractPluginIntegration {
 	/**
-	 * The slug of this addon
-	 *
-	 * @var string
-	 */
-	const SLUG = 'memberpress';
-
-	/**
 	 * Construct MemberPress plugin integration.
 	 *
 	 * @param array<string, mixed> $args Arguments.
@@ -161,8 +154,6 @@ class Extension extends AbstractPluginIntegration {
 	 * @return string
 	 */
 	public function redirect_url( $url, Payment $payment ) {
-		global $transaction;
-
 		$transaction_id = $payment->get_source_id();
 
 		$transaction = new MeprTransaction( $transaction_id );
@@ -634,8 +625,6 @@ class Extension extends AbstractPluginIntegration {
 			case PaymentStatus::FAILURE:
 			case PaymentStatus::CANCELLED:
 			case PaymentStatus::EXPIRED:
-				$memberpress_gateway->record_payment_failure();
-
 				$memberpress_transaction->txn_type = MeprTransaction::$payment_str;
 				$memberpress_transaction->status   = MeprTransaction::$failed_str;
 
@@ -691,8 +680,6 @@ class Extension extends AbstractPluginIntegration {
 
 				break;
 			case PaymentStatus::SUCCESS:
-				$memberpress_gateway->record_payment();
-
 				$memberpress_transaction->trans_num = $payment->get_transaction_id();
 				$memberpress_transaction->txn_type  = MeprTransaction::$payment_str;
 				$memberpress_transaction->status    = MeprTransaction::$complete_str;
