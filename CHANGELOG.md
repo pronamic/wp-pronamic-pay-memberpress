@@ -31,6 +31,7 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 - Fixed the MemberPress subscription getting the generic or iDEAL gateway after a change of the payment method to direct debit via iDEAL or credit card on the mandate page. The gateway now follows the payment method that the member chose, not the method that Mollie reports for the payment ([#84](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/84)).
 - Fixed the checkout sending the member to the thank-you page without a payment when the Pronamic Pay gateway configuration of the MemberPress payment method does not exist. The checkout now shows an error ([#87](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/87)).
 - Fixed pausing, resuming, cancelling or deleting a MemberPress subscription changing the Pronamic Pay subscription of another extension with the same source ID, such as a WooCommerce subscription. The Pronamic Pay subscription is now looked up by the `memberpress_subscription` source and the source ID ([#88](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/88)).
+- Fixed a change of the billing period of a membership, such as from monthly to yearly, changing the payment interval of existing subscriptions when the MemberPress subscription is saved. The interval now follows the period of the MemberPress subscription ([#89](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/89)).
 
 ### Added
 

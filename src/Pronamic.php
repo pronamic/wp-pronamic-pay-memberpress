@@ -204,8 +204,6 @@ class Pronamic {
 	public static function update_subscription_phases( Subscription $subscription, MeprSubscription $memberpress_subscription ) {
 		$start_date = new \DateTimeImmutable( $memberpress_subscription->created_at );
 
-		$memberpress_product = $memberpress_subscription->product();
-
 		$subscription->set_phases( [] );
 
 		// Trial phase.
@@ -242,8 +240,15 @@ class Pronamic {
 			}
 		}
 
-		// Regular phase.
-		$interval = new SubscriptionInterval( 'P' . $memberpress_product->period . Core_Util::to_period( $memberpress_product->period_type ) );
+		/**
+		 * Regular phase.
+		 *
+		 * MemberPress stores the period on the subscription, a later change
+		 * of the membership does not change the terms of the subscription.
+		 *
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/models/MeprSubscription.php#L95-L96
+		 */
+		$interval = new SubscriptionInterval( 'P' . $memberpress_subscription->period . Core_Util::to_period( $memberpress_subscription->period_type ) );
 
 		$regular_phase = new SubscriptionPhase(
 			$subscription,
