@@ -293,7 +293,21 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 
 			await documentStep( page, testInfo, '1-open', before );
 
-			expect( wpJson( 'pay', renewal.pronamic_payment_id, '--status=canceled' ).pronamic_payment_status ).toBe( 'Cancelled' );
+			const result = wpJson( 'pay', renewal.pronamic_payment_id, '--status=canceled' );
+
+			expect( result.pronamic_payment_status ).toBe( 'Cancelled' );
+
+			await test.step( 'The member returns to the subscriptions on the account page with the error', async () => {
+				// Not to the membership page: that is the signup form, a checkout there starts a new subscription.
+				expect( result.redirect_url ).not.toContain( '/register/' );
+				expect( result.redirect_url ).toContain( '/account/?action=subscriptions' );
+				expect( result.redirect_url ).toContain( 'mepr_error_key=' );
+
+				// The error is kept for the URL for a minute, the browser of the administrator shows it as well.
+				await page.goto( result.redirect_url );
+
+				await expect( page.getByText( 'Payment failed. Please try again.' ) ).toBeVisible();
+			} );
 
 			wp( 'expire-events' );
 

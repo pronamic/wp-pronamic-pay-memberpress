@@ -579,6 +579,8 @@ class Command {
 	/**
 	 * Set the status of a mock Mollie payment and update the payment, as the Mollie webhook does.
 	 *
+	 * Prints the status and the URL a member returns to from Mollie as JSON.
+	 *
 	 * ## OPTIONS
 	 *
 	 * <pronamic-payment>
@@ -617,6 +619,7 @@ class Command {
 					'pronamic_payment_id'     => (int) $payment->get_id(),
 					'pronamic_payment_status' => $payment->get_status(),
 					'mollie_payment_status'   => $status,
+					'redirect_url'            => $payment->get_return_redirect_url(),
 				]
 			)
 		);

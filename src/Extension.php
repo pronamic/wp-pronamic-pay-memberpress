@@ -16,6 +16,7 @@ use MeprRequestErrors;
 use MeprSubscription;
 use MeprTransaction;
 use MeprUtils;
+use MeprView;
 use Pronamic\WordPress\Pay\AbstractPluginIntegration;
 use Pronamic\WordPress\Pay\Core\PaymentMethod;
 use Pronamic\WordPress\Pay\Payments\PaymentStatus;
@@ -97,6 +98,8 @@ class Extension extends AbstractPluginIntegration {
 
 		\add_action( 'mepr_subscription_saved', $this->memberpress_subscription_saved( ... ), 10, 1 );
 
+		\add_action( 'mepr_before_account_subscriptions', $this->account_subscriptions_errors( ... ), 10, 0 );
+
 		// MemberPress subscription email parameters.
 		\add_filter( 'mepr_subscription_email_params', $this->subscription_email_params( ... ), 10, 2 );
 		\add_filter( 'mepr_transaction_email_params', $this->transaction_email_params( ... ), 10, 2 );
@@ -170,12 +173,43 @@ class Extension extends AbstractPluginIntegration {
 				 */
 				$product = $transaction->product();
 
+				$context    = 'checkout';
+				$return_url = $product->url();
+
+				/**
+				 * A follow-up payment renews an existing subscription, as a
+				 * payment on the renewal page of Pronamic Pay. A checkout on
+				 * the membership page would start a new subscription next to
+				 * it, so the member returns to the subscriptions on the
+				 * account page, as the PayPal gateways of MemberPress do
+				 * for a member that does not return to a checkout.
+				 *
+				 * The transaction of a follow-up payment is not the first
+				 * transaction of the MemberPress subscription.
+				 *
+				 * @see self::status_update()
+				 * @see self::account_subscriptions_errors()
+				 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/113
+				 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprPayPalStandardGateway.php#L1753-L1780
+				 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/models/MeprSubscription.php#L2854-L2888
+				 */
+				$memberpress_subscription = $transaction->subscription();
+
+				if (
+					$memberpress_subscription instanceof MeprSubscription
+						&&
+					(int) $memberpress_subscription->first_txn_id !== (int) $transaction->id
+				) {
+					$context    = 'pronamic_pay_account_subscriptions';
+					$return_url = MeprOptions::fetch()->account_page_url( 'action=subscriptions' );
+				}
+
 				$url = MeprRequestErrors::keep(
-					'checkout',
+					$context,
 					[
 						__( 'Payment failed. Please try again.', 'pronamic-pay-memberpress' ),
 					],
-					$product->url()
+					$return_url
 				);
 
 				break;
@@ -213,6 +247,36 @@ class Extension extends AbstractPluginIntegration {
 		}
 
 		return $url;
+	}
+
+	/**
+	 * Show the error of a follow-up payment that is not paid above the
+	 * subscriptions on the account page.
+	 *
+	 * MemberPress shows the errors that are kept for its `account` context in
+	 * the classic account navigation only, not in the ReadyLaunch account
+	 * template. The error is kept in a context of this extension and is
+	 * shown in both templates, with the errors view that MemberPress uses
+	 * for the subscriptions.
+	 *
+	 * @see self::redirect_url()
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprAccountCtrl.php#L286-L292
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprAccountCtrl.php#L698-L704
+	 * @return void
+	 */
+	public function account_subscriptions_errors() {
+		MeprRequestErrors::restore( 'pronamic_pay_account_subscriptions' );
+
+		if ( ! MeprRequestErrors::has( 'pronamic_pay_account_subscriptions' ) ) {
+			return;
+		}
+
+		MeprView::render(
+			MeprOptions::fetch()->design_enable_account_template ? '/readylaunch/shared/errors' : '/shared/errors',
+			[
+				'errors' => MeprRequestErrors::get( 'pronamic_pay_account_subscriptions' ),
+			]
+		);
 	}
 
 	/**
