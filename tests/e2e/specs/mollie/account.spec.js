@@ -84,6 +84,16 @@ test.describe( 'Account page after a payment at Mollie', () => {
 			await memberPage.waitForLoadState( 'load' );
 
 			await snap( memberPage, testInfo, 'paused' );
+
+			await expect( memberPage.locator( 'body' ) ).toContainText( 'Your subscription was successfully paused.' );
+		} );
+
+		await test.step( 'The same request again, as from a second browser tab, shows an error', async () => {
+			await memberPage.reload();
+
+			await snap( memberPage, testInfo, 'paused again' );
+
+			await expect( memberPage.locator( 'body' ) ).toContainText( 'This subscription has already been paused.' );
 		} );
 
 		let state = getState( member.user_id );
@@ -104,6 +114,16 @@ test.describe( 'Account page after a payment at Mollie', () => {
 			await memberPage.waitForLoadState( 'load' );
 
 			await snap( memberPage, testInfo, 'resumed' );
+
+			await expect( memberPage.locator( 'body' ) ).toContainText( 'You successfully resumed your subscription.' );
+		} );
+
+		await test.step( 'The same request again shows an error', async () => {
+			await memberPage.reload();
+
+			await snap( memberPage, testInfo, 'resumed again' );
+
+			await expect( memberPage.locator( 'body' ) ).toContainText( 'This subscription has already been resumed.' );
 		} );
 
 		state = getState( member.user_id );
@@ -175,6 +195,16 @@ test.describe( 'Account page after a payment at Mollie', () => {
 			await memberPage.waitForLoadState( 'load' );
 
 			await snap( memberPage, testInfo, 'cancelled' );
+
+			await expect( memberPage.locator( 'body' ) ).toContainText( 'Your subscription was successfully cancelled.' );
+		} );
+
+		await test.step( 'The same request again shows an error', async () => {
+			await memberPage.reload();
+
+			await snap( memberPage, testInfo, 'cancelled again' );
+
+			await expect( memberPage.locator( 'body' ) ).toContainText( 'This subscription has already been cancelled.' );
 		} );
 
 		const state = getState( member.user_id );
