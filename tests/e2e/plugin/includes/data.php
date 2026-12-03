@@ -637,6 +637,7 @@ function get_state( $user_id ) {
 				'payment_method'              => $subscription->get_payment_method(),
 				'next_payment_date'           => $next_payment_date?->format( 'Y-m-d' ),
 				'mollie_mandate_id'           => $subscription->get_meta( 'mollie_mandate_id' ),
+				'cancel_url'                  => $subscription->get_cancel_url(),
 				'notes'                       => get_notes( (int) $subscription->get_id() ),
 			];
 		}

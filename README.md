@@ -95,7 +95,7 @@ sequenceDiagram
 1. **Checkout.** The add-on registers its gateways with MemberPress. When a member checks out, it creates a Pronamic Pay payment from the MemberPress transaction, and a Pronamic Pay subscription for a recurring membership, then sends the member to the payment provider.
 2. **Status updates.** The payment provider reports the result to Pronamic Pay. The add-on then updates the MemberPress transaction and subscription and fires the MemberPress events, so access rules, emails and integrations behave as they do with MemberPress' own gateways.
 3. **Renewals.** Pronamic Pay owns the payment schedule, not the payment provider and not MemberPress. On each renewal date it charges the mandate. The add-on creates the MemberPress transaction for that renewal and extends or expires access based on the result.
-4. **Member actions.** Cancelling, pausing, resuming and changing the payment method in the MemberPress account page are passed on to the Pronamic Pay subscription, and the other way around.
+4. **Member actions.** Cancelling, pausing, resuming and changing the payment method in the MemberPress account page are passed on to the Pronamic Pay subscription. The other way around, a cancellation of the Pronamic Pay subscription, such as on the cancel page of Pronamic Pay, cancels the MemberPress subscription, and a new payment method on the mandate page of Pronamic Pay moves the MemberPress subscription to the matching gateway. A Pronamic Pay subscription that is put on hold or reactivated does not pause or resume the MemberPress subscription, as Pronamic Pay also puts a subscription on hold after a failed payment.
 
 ## Background
 
