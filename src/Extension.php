@@ -794,9 +794,21 @@ class Extension extends AbstractPluginIntegration {
 	 * @return void
 	 */
 	public function subscription_pre_delete( $subscription_id ) {
-		$subscription = get_pronamic_subscription_by_meta( '_pronamic_subscription_source_id', (string) $subscription_id );
+		/**
+		 * MemberPress passes ID `0` when the subscription to delete does
+		 * not exist, the lookup below would then not filter on source ID.
+		 *
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/models/MeprSubscription.php#L262-L287
+		 */
+		if ( empty( $subscription_id ) ) {
+			return;
+		}
 
-		if ( ! $subscription ) {
+		$subscriptions = \get_pronamic_subscriptions_by_source( 'memberpress_subscription', (string) $subscription_id );
+
+		$subscription = \reset( $subscriptions );
+
+		if ( false === $subscription ) {
 			return;
 		}
 
