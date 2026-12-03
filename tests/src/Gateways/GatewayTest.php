@@ -293,4 +293,93 @@ class GatewayTest extends TestCase {
 
 		$this->assertSame( MeprSubscription::$cancelled_str, ( new MeprSubscription( $memberpress_subscription->id ) )->status );
 	}
+
+	/**
+	 * Get the actions that MemberPress prints for a subscription on the
+	 * account page.
+	 *
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/views/account/subscriptions.php#L183-L187
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/views/readylaunch/account/subscriptions.php#L84-L88
+	 * @param MeprSubscription $memberpress_subscription MemberPress subscription.
+	 * @return string
+	 */
+	private function get_subscription_row_actions( MeprSubscription $memberpress_subscription ) {
+		$gateway = new Gateway();
+
+		$gateway->load( [] );
+
+		\ob_start();
+
+		$gateway->print_user_account_subscription_row_actions( $memberpress_subscription );
+
+		return (string) \ob_get_clean();
+	}
+
+	/**
+	 * Test that the "Update" link is shown for a subscription with a Pronamic
+	 * subscription.
+	 *
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L643-L645
+	 */
+	public function test_update_link_with_pronamic_subscription() {
+		$memberpress_subscription = $this->create_memberpress_subscription( MeprSubscription::$active_str );
+
+		$this->create_pronamic_subscription( $memberpress_subscription, SubscriptionStatus::ACTIVE );
+
+		$actions = $this->get_subscription_row_actions( $memberpress_subscription );
+
+		$this->assertStringContainsString( 'mepr-account-update', $actions );
+	}
+
+	/**
+	 * Test that the "Update" link is hidden for a subscription without a
+	 * Pronamic subscription, the update page has nothing to offer then.
+	 *
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L602-L612
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L643-L645
+	 */
+	public function test_update_link_without_pronamic_subscription() {
+		$memberpress_subscription = $this->create_memberpress_subscription( MeprSubscription::$active_str );
+
+		$actions = $this->get_subscription_row_actions( $memberpress_subscription );
+
+		$this->assertStringNotContainsString( 'mepr-account-update', $actions );
+	}
+
+	/**
+	 * Test that the "Update" link is hidden for a subscription that only
+	 * shares its ID with the subscription of another extension.
+	 */
+	public function test_update_link_other_source() {
+		$memberpress_subscription = $this->create_memberpress_subscription( MeprSubscription::$active_str );
+
+		$other_subscription = new Subscription();
+
+		$other_subscription->set_source( 'woocommerce' );
+		$other_subscription->set_source_id( (string) $memberpress_subscription->id );
+		$other_subscription->set_status( SubscriptionStatus::ACTIVE );
+
+		$other_subscription->save();
+
+		$actions = $this->get_subscription_row_actions( $memberpress_subscription );
+
+		$this->assertStringNotContainsString( 'mepr-account-update', $actions );
+	}
+
+	/**
+	 * Test that the "Update" link is hidden for a subscription without an ID,
+	 * the Pronamic subscription of another MemberPress subscription is not
+	 * its subscription.
+	 */
+	public function test_update_link_without_subscription_id() {
+		$this->create_pronamic_subscription( $this->create_memberpress_subscription( MeprSubscription::$active_str ), SubscriptionStatus::ACTIVE );
+
+		$memberpress_subscription = new MeprSubscription();
+
+		$memberpress_subscription->status = MeprSubscription::$active_str;
+
+		$actions = $this->get_subscription_row_actions( $memberpress_subscription );
+
+		$this->assertStringNotContainsString( 'mepr-account-update', $actions );
+	}
 }

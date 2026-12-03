@@ -1097,6 +1097,30 @@ class Gateway extends MeprBaseRealGateway {
 	}
 
 	/**
+	 * Hide the "Update" link of a subscription on the account page.
+	 *
+	 * MemberPress prints the link unless the gateway hides it. Without a
+	 * Pronamic subscription there is no payment method to update, the update
+	 * page can only tell that, see `display_update_account_form()`.
+	 *
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L602-L612
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L638-L645
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprArtificialGateway.php#L109-L119
+	 * @param MeprSubscription $subscription MemberPress subscription.
+	 * @return bool
+	 */
+	protected function hide_update_link( $subscription ) {
+		// Without a source ID the lookup returns the Pronamic subscriptions of all MemberPress subscriptions.
+		if ( empty( $subscription->id ) ) {
+			return true;
+		}
+
+		$pronamic_subscriptions = \get_pronamic_subscriptions_by_source( 'memberpress_subscription', $subscription->id );
+
+		return false === \reset( $pronamic_subscriptions );
+	}
+
+	/**
 	 * Display update account form.
 	 *
 	 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/controllers/MeprAccountCtrl.php#L438
@@ -1110,6 +1134,7 @@ class Gateway extends MeprBaseRealGateway {
 
 		$subscription = \reset( $subscriptions );
 
+		// Without a Pronamic subscription the "Update" link to this page is hidden, see `hide_update_link()`.
 		$message = \__( 'The payment method for this subscription can not be updated manually.', 'pronamic-pay-memberpress' );
 
 		if ( false !== $subscription ) {
