@@ -28,6 +28,7 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 - Fixed the next payment date of a subscription being reset to its start date when the MemberPress subscription is saved after the last period. A subscription with a limit of 1 payment cycle was charged twice ([#79](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/79)).
 - Fixed a failed direct debit expiring the transaction of a later renewal that was already paid, which ended the membership. A cancelled or expired renewal, such as one cancelled at the bank on the renewal page, no longer ends the paid period either ([#25](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/25)).
 - Fixed members choosing a payment method without an active MemberPress gateway on the page to update their payment method, which left the old gateway on the MemberPress subscription. The page now only offers the payment methods of the active MemberPress gateways ([#19](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/19)).
+- Fixed the MemberPress subscription getting the generic or iDEAL gateway after a change of the payment method to direct debit via iDEAL or credit card on the mandate page. The gateway now follows the payment method that the member chose, not the method that Mollie reports for the payment ([#84](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/84)).
 
 ### Added
 
