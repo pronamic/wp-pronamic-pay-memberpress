@@ -17,6 +17,7 @@ use MeprSubscription;
 use MeprTransaction;
 use MeprUtils;
 use Pronamic\WordPress\Pay\AbstractPluginIntegration;
+use Pronamic\WordPress\Pay\Core\PaymentMethod;
 use Pronamic\WordPress\Pay\Payments\PaymentStatus;
 use Pronamic\WordPress\Pay\Extensions\MemberPress\Gateways\Gateway;
 use Pronamic\WordPress\Pay\Payments\Payment;
@@ -93,6 +94,7 @@ class Extension extends AbstractPluginIntegration {
 		\add_action( 'pronamic_subscription_status_update_memberpress_subscription', $this->subscription_status_update( ... ), 10, 1 );
 		\add_filter( 'pronamic_subscription_source_text_memberpress_subscription', $this->subscription_source_text( ... ), 10, 2 );
 		\add_filter( 'pronamic_subscription_source_url_memberpress_subscription', $this->subscription_source_url( ... ), 10, 2 );
+		\add_filter( 'pronamic_pay_subscription_mandate_payment_methods', $this->subscription_mandate_payment_methods( ... ), 10, 2 );
 
 		\add_filter( 'pronamic_payment_source_text_memberpress_transaction', $this->source_text( ... ), 10, 2 );
 		\add_filter( 'pronamic_payment_source_url_memberpress_transaction', $this->source_url( ... ), 10, 2 );
@@ -284,6 +286,44 @@ class Extension extends AbstractPluginIntegration {
 			 */
 			$memberpress_subscription->store();
 		}
+	}
+
+	/**
+	 * Limit the payment methods on the subscription mandate page to the
+	 * payment methods of the active MemberPress gateways, so the MemberPress
+	 * subscription gateway can follow a payment method change.
+	 *
+	 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/19
+	 * @param PaymentMethod[] $payment_methods Payment methods.
+	 * @param Subscription    $subscription    Subscription.
+	 * @return PaymentMethod[]
+	 */
+	public function subscription_mandate_payment_methods( $payment_methods, Subscription $subscription ) {
+		if ( 'memberpress_subscription' !== $subscription->get_source() ) {
+			return $payment_methods;
+		}
+
+		$memberpress_payment_methods = [];
+
+		foreach ( MeprOptions::fetch()->payment_methods() as $memberpress_gateway ) {
+			if ( ! $memberpress_gateway instanceof Gateway ) {
+				continue;
+			}
+
+			/**
+			 * The general Pronamic gateway accepts every payment method.
+			 */
+			if ( null === $memberpress_gateway->get_payment_method() ) {
+				return $payment_methods;
+			}
+
+			$memberpress_payment_methods[] = $memberpress_gateway->get_payment_method();
+		}
+
+		return \array_filter(
+			$payment_methods,
+			fn( PaymentMethod $payment_method ) => \in_array( $payment_method->get_id(), $memberpress_payment_methods, true )
+		);
 	}
 
 	/**

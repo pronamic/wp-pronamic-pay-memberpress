@@ -64,7 +64,7 @@
 		"composer/installers": "^2.3",
 		"pronamic/wp-number": "^1.4",
 		"woocommerce/action-scheduler": "^3.4 || ^4.0",
-		"wp-pay/core": "^4.36"
+		"wp-pay/core": "^4.37"
 	},
 	"require-dev": {
 		"bamarni/composer-bin-plugin": "^1.9",

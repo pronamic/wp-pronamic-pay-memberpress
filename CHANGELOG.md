@@ -27,6 +27,7 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 - Fixed the failed transaction emails being sent when a member cancels the first payment or lets it expire ([#70](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/70)).
 - Fixed the next payment date of a subscription being reset to its start date when the MemberPress subscription is saved after the last period. A subscription with a limit of 1 payment cycle was charged twice ([#79](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/79)).
 - Fixed a failed direct debit expiring the transaction of a later renewal that was already paid, which ended the membership. A cancelled or expired renewal, such as one cancelled at the bank on the renewal page, no longer ends the paid period either ([#25](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/25)).
+- Fixed members choosing a payment method without an active MemberPress gateway on the page to update their payment method, which left the old gateway on the MemberPress subscription. The page now only offers the payment methods of the active MemberPress gateways ([#19](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/19)).
 
 ### Added
 
