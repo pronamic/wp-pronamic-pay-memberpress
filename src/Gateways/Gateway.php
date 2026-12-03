@@ -228,6 +228,7 @@ class Gateway extends MeprBaseRealGateway {
 	 * @param MeprTransaction $transaction MemberPress transaction object.
 	 * @return void
 	 * @throws \Exception Throws exception if gateway only supports one time payments.
+	 * @throws MeprGatewayException Throws MemberPress gateway exception when the gateway configuration does not exist.
 	 */
 	public function process_payment( $transaction ) {
 		// Gateway.
@@ -235,8 +236,14 @@ class Gateway extends MeprBaseRealGateway {
 
 		$gateway = Plugin::get_gateway( (int) $config_id );
 
+		/**
+		 * MemberPress redirects to the thank-you page if processing the
+		 * payment form does not throw an exception.
+		 *
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprCheckoutCtrl.php#L1113-L1138
+		 */
 		if ( null === $gateway ) {
-			return;
+			throw new MeprGatewayException( \esc_html( Plugin::get_default_error_message() ) );
 		}
 
 		/**
