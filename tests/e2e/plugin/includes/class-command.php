@@ -574,6 +574,70 @@ class Command {
 	}
 
 	/**
+	 * Pause a MemberPress subscription, as the account page does.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <memberpress-subscription>
+	 * : MemberPress subscription ID.
+	 *
+	 * @param array<int, string> $args Arguments.
+	 * @return void
+	 */
+	public function pause( $args ) {
+		$this->check_environment();
+
+		$subscription = new MeprSubscription( (int) $args[0] );
+
+		$can_pause = $subscription->can( 'suspend-subscriptions' );
+
+		$subscription->suspend();
+
+		$subscription = new MeprSubscription( (int) $args[0] );
+
+		WP_CLI::line(
+			(string) \wp_json_encode(
+				[
+					'can_pause' => $can_pause,
+					'status'    => $subscription->status,
+				]
+			)
+		);
+	}
+
+	/**
+	 * Resume a paused MemberPress subscription, as the account page does.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <memberpress-subscription>
+	 * : MemberPress subscription ID.
+	 *
+	 * @param array<int, string> $args Arguments.
+	 * @return void
+	 */
+	public function resume( $args ) {
+		$this->check_environment();
+
+		$subscription = new MeprSubscription( (int) $args[0] );
+
+		$can_resume = $subscription->can( 'resume-subscriptions' );
+
+		$subscription->resume();
+
+		$subscription = new MeprSubscription( (int) $args[0] );
+
+		WP_CLI::line(
+			(string) \wp_json_encode(
+				[
+					'can_resume' => $can_resume,
+					'status'     => $subscription->status,
+				]
+			)
+		);
+	}
+
+	/**
 	 * Refund a MemberPress transaction, as the refund button in the MemberPress admin does.
 	 *
 	 * ## OPTIONS

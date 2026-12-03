@@ -242,24 +242,42 @@ class Pronamic {
 			}
 		}
 
-		// Total periods.
-		$total_periods = null;
-
-		$limit_cycles_number = (int) $memberpress_subscription->limit_cycles_num;
-
-		if ( $memberpress_subscription->limit_cycles && $limit_cycles_number > 0 ) {
-			$total_periods = $limit_cycles_number;
-		}
-
 		// Regular phase.
+		$interval = new SubscriptionInterval( 'P' . $memberpress_product->period . Core_Util::to_period( $memberpress_product->period_type ) );
+
 		$regular_phase = new SubscriptionPhase(
 			$subscription,
 			$start_date,
-			new SubscriptionInterval( 'P' . $memberpress_product->period . Core_Util::to_period( $memberpress_product->period_type ) ),
+			$interval,
 			new Money( $memberpress_subscription->total, MemberPress::get_currency( $memberpress_subscription ) )
 		);
 
-		$regular_phase->set_total_periods( $total_periods );
+		/**
+		 * Limited payment cycles.
+		 *
+		 * MemberPress counts the completed payments of the subscription to
+		 * reach the limit, a paid trial does not count unless it is prorated.
+		 * The remaining payments follow the next payment date, so a pause of
+		 * the subscription does not end it before the limit is reached.
+		 *
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/models/MeprSubscription.php#L1483-L1497
+		 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/11
+		 */
+		$limit_cycles_number = (int) $memberpress_subscription->limit_cycles_num;
+
+		if ( $memberpress_subscription->limit_cycles && $limit_cycles_number > 0 ) {
+			$trial_offset = ( $memberpress_subscription->trial && $memberpress_subscription->trial_amount > 0.00 && ! $memberpress_subscription->prorated_trial ) ? 1 : 0;
+
+			$paid_cycles = \max( 0, (int) $memberpress_subscription->txn_count - $trial_offset );
+
+			$remaining_cycles = \max( 0, $limit_cycles_number - $paid_cycles );
+
+			$date = \max( $start_date, $subscription->get_next_payment_date() ?? $start_date );
+
+			$end_date = ( 0 === $remaining_cycles ) ? $date : $date->add( $interval->multiply( $remaining_cycles ) );
+
+			$regular_phase->set_end_date( $end_date );
+		}
 
 		$subscription->add_phase( $regular_phase );
 	}
