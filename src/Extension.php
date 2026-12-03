@@ -794,7 +794,26 @@ class Extension extends AbstractPluginIntegration {
 		}
 
 		if ( SubscriptionStatus::COMPLETED === $status ) {
-			$memberpress_subscription->limit_reached_actions();
+			/**
+			 * MemberPress cancels the subscription when the payment of the
+			 * last payment cycle is recorded, and the limit reached actions
+			 * run in the recording of that cancellation. The Pronamic
+			 * subscription completes after that, the actions do not run a
+			 * second time for the cancelled MemberPress subscription.
+			 *
+			 * The limit can also be reached without a payment that this
+			 * extension records, as with a transaction that an administrator
+			 * completes in MemberPress. The actions then run here.
+			 *
+			 * @see self::status_update()
+			 * @see Gateway::record_cancel_subscription()
+			 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/models/MeprSubscription.php#L1449-L1481
+			 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprTransactionsCtrl.php#L268-L351
+			 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/92
+			 */
+			if ( MeprSubscription::$cancelled_str !== $memberpress_subscription->status ) {
+				$memberpress_subscription->limit_reached_actions();
+			}
 
 			return;
 		}

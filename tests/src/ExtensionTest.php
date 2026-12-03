@@ -17,6 +17,8 @@ use MeprProduct;
 use MeprSubscription;
 use MeprTransaction;
 use MeprUtils;
+use Pronamic\WordPress\Pay\Payments\Payment;
+use Pronamic\WordPress\Pay\Payments\PaymentStatus;
 use Pronamic\WordPress\Pay\Subscriptions\Subscription;
 use Pronamic\WordPress\Pay\Subscriptions\SubscriptionStatus;
 use Yoast\PHPUnitPolyfills\TestCases\TestCase;
@@ -279,6 +281,105 @@ class ExtensionTest extends TestCase {
 
 		$this->assertSame( MeprSubscription::$active_str, ( new MeprSubscription( $memberpress_subscription->id ) )->status );
 		$this->assertSame( [], $this->emails );
+	}
+
+	/**
+	 * Test that the limit reached actions of MemberPress run once when the
+	 * last payment cycle is paid: MemberPress cancels the subscription with
+	 * the `expire` flag and runs the actions in the recording of that
+	 * cancellation, the Pronamic subscription that completes after that
+	 * does not run them again.
+	 *
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/models/MeprSubscription.php#L1449-L1524
+	 * @link https://github.com/pronamic/wp-pay-core/blob/v4.37.0/src/Subscriptions/SubscriptionsCompletionController.php#L220-L226
+	 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/92
+	 */
+	public function test_pronamic_subscription_completed_after_last_payment_cycle() {
+		$memberpress_subscription = $this->create_memberpress_subscription();
+
+		$memberpress_subscription->limit_cycles        = true;
+		$memberpress_subscription->limit_cycles_num    = 2;
+		$memberpress_subscription->limit_cycles_action = 'lifetime';
+
+		$memberpress_subscription->store();
+
+		$pronamic_subscription = $this->create_pronamic_subscription( $memberpress_subscription );
+
+		// The payment of the last payment cycle.
+		$memberpress_transaction = new MeprTransaction();
+
+		$memberpress_transaction->user_id         = 1;
+		$memberpress_transaction->product_id      = $memberpress_subscription->product_id;
+		$memberpress_transaction->subscription_id = $memberpress_subscription->id;
+		$memberpress_transaction->gateway         = 'pronamic-test';
+		$memberpress_transaction->status          = MeprTransaction::$pending_str;
+		$memberpress_transaction->expires_at      = MeprUtils::ts_to_mysql_date( \time() + MeprUtils::days( 60 ) );
+
+		$memberpress_transaction->store();
+
+		$payment = new Payment();
+
+		$payment->source    = 'memberpress_transaction';
+		$payment->source_id = $memberpress_transaction->id;
+
+		$payment->set_status( PaymentStatus::OPEN );
+
+		$payment->save();
+
+		$count = \did_action( 'mepr_limit_payment_cycles_reached' );
+
+		$payment->set_status( PaymentStatus::SUCCESS );
+
+		$payment->save();
+
+		$this->assertSame( MeprSubscription::$cancelled_str, ( new MeprSubscription( $memberpress_subscription->id ) )->status );
+		$this->assertSame( MeprUtils::db_lifetime(), ( new MeprTransaction( $memberpress_transaction->id ) )->expires_at );
+		$this->assertSame( 1, \did_action( 'mepr_limit_payment_cycles_reached' ) - $count );
+
+		// The Pronamic subscription has no periods left, it completes by itself.
+		$pronamic_subscription = \get_pronamic_subscription( (int) $pronamic_subscription->get_id() );
+
+		$this->assertSame( SubscriptionStatus::ACTIVE, $pronamic_subscription->get_status() );
+
+		$pronamic_subscription->set_status( SubscriptionStatus::COMPLETED );
+
+		$pronamic_subscription->save();
+
+		$this->assertSame( 1, \did_action( 'mepr_limit_payment_cycles_reached' ) - $count );
+	}
+
+	/**
+	 * Test that a Pronamic subscription that is completed runs the limit
+	 * reached actions of MemberPress, here lifetime access, when MemberPress
+	 * did not run them: the limit of payment cycles is reached without a
+	 * payment that this extension handled, as with a transaction that an
+	 * administrator completes in MemberPress.
+	 *
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprTransactionsCtrl.php#L268-L351
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/models/MeprSubscription.php#L1505-L1524
+	 */
+	public function test_pronamic_subscription_completed_limit_reached_without_payment() {
+		$memberpress_subscription = $this->create_memberpress_subscription();
+
+		$memberpress_subscription->limit_cycles        = true;
+		$memberpress_subscription->limit_cycles_num    = 1;
+		$memberpress_subscription->limit_cycles_action = 'lifetime';
+
+		$memberpress_subscription->store();
+
+		$pronamic_subscription = $this->create_pronamic_subscription( $memberpress_subscription );
+
+		$count = \did_action( 'mepr_limit_payment_cycles_reached' );
+
+		$pronamic_subscription->set_status( SubscriptionStatus::COMPLETED );
+
+		$pronamic_subscription->save();
+
+		$memberpress_subscription = new MeprSubscription( $memberpress_subscription->id );
+
+		$this->assertSame( MeprSubscription::$active_str, $memberpress_subscription->status );
+		$this->assertSame( MeprUtils::db_lifetime(), $memberpress_subscription->latest_txn()->expires_at );
+		$this->assertSame( 1, \did_action( 'mepr_limit_payment_cycles_reached' ) - $count );
 	}
 
 	/**
