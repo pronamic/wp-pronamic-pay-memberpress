@@ -513,7 +513,7 @@ class Extension extends AbstractPluginIntegration {
 
 		/**
 		 * We don't update MemberPress transactions that already have the
-		 * status 'failed' or 'complete'.
+		 * status 'complete'.
 		 */
 		if ( MemberPress::transaction_has_status(
 			$memberpress_transaction,
@@ -584,7 +584,29 @@ class Extension extends AbstractPluginIntegration {
 					break;
 				}
 
-				if ( $memberpress_subscription instanceof MeprSubscription ) {
+				/**
+				 * The gateways of MemberPress expire the transactions of the
+				 * subscription for a failed payment, which is always the
+				 * latest transaction there. The status of an earlier payment
+				 * can change after a later renewal is paid, as a failed
+				 * direct debit. The transaction of that renewal must not
+				 * expire, so only expire if the latest transaction failed.
+				 *
+				 * A cancelled or expired payment was not completed by the
+				 * member, as a renewal on the renewal page that is cancelled
+				 * at the bank. It does not take away the paid period.
+				 *
+				 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/25
+				 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprStripeGateway.php#L3372-L3379
+				 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/models/MeprSubscription.php#L1909-L1923
+				 */
+				if (
+					PaymentStatus::FAILURE === $payment->get_status()
+						&&
+					$memberpress_subscription instanceof MeprSubscription
+						&&
+					$memberpress_subscription->latest_txn_failed()
+				) {
 					$memberpress_subscription->expire_txns();
 
 					$memberpress_subscription->store();
