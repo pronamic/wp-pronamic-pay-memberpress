@@ -16,8 +16,7 @@ use Pronamic\WordPress\Pay\Subscriptions\SubscriptionStatus;
 /**
  * Subscription statuses
  *
- * @version 3.1.0
- * @since   2.0.1
+ * @since 2.0.1
  */
 class SubscriptionStatuses {
 	/**

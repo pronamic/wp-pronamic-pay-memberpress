@@ -15,8 +15,7 @@ use Pronamic\WordPress\Pay\Dependencies\Dependency;
 /**
  * MemberPress Dependency
  *
- * @version 3.1.0
- * @since   2.1.1
+ * @since 2.1.1
  */
 class MemberPressDependency extends Dependency {
 	/**

@@ -15,8 +15,7 @@ use Pronamic\WordPress\Pay\Core\PaymentMethods;
 /**
  * WordPress pay MemberPress Apple Pay gateway
  *
- * @version 3.1.0
- * @since   2.3.0
+ * @since 2.3.0
  */
 class ApplePayGateway extends Gateway {
 	/**

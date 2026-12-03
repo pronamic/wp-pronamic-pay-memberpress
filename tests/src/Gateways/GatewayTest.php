@@ -19,6 +19,9 @@ use Pronamic\WordPress\Pay\Core\Gateway as PronamicGateway;
 use Pronamic\WordPress\Pay\Core\PaymentMethod;
 use Pronamic\WordPress\Pay\Core\PaymentMethods;
 use Pronamic\WordPress\Pay\GatewayIntegrations;
+use Pronamic\WordPress\Pay\Payments\Payment;
+use Pronamic\WordPress\Pay\Payments\PaymentStatus;
+use Pronamic\WordPress\Pay\Plugin;
 use Pronamic\WordPress\Pay\Subscriptions\Subscription;
 use Pronamic\WordPress\Pay\Subscriptions\SubscriptionStatus;
 use Yoast\PHPUnitPolyfills\TestCases\TestCase;
@@ -28,7 +31,7 @@ use Yoast\PHPUnitPolyfills\TestCases\TestCase;
  */
 class GatewayTest extends TestCase {
 	/**
-	 * Gateway integrations of Pronamic Pay before the test.
+	 * Gateway integrations of Pronamic Pay, restored after each test.
 	 *
 	 * @var GatewayIntegrations
 	 */
@@ -45,9 +48,14 @@ class GatewayTest extends TestCase {
 
 	/**
 	 * Tear down.
+	 *
+	 * Pronamic Pay makes the first published gateway configuration the
+	 * default configuration, the next test starts without it.
 	 */
 	protected function tear_down() {
 		\pronamic_pay_plugin()->gateway_integrations = $this->gateway_integrations;
+
+		\delete_option( 'pronamic_pay_config_id' );
 
 		parent::tear_down();
 	}
@@ -217,6 +225,173 @@ class GatewayTest extends TestCase {
 		$this->expectException( MeprGatewayException::class );
 
 		$gateway->process_payment( new MeprTransaction() );
+	}
+
+	/**
+	 * Create a stored Pronamic Pay gateway configuration, the gateway of the
+	 * configuration throws the given throwable when a payment is started.
+	 *
+	 * @param \Throwable $throwable Throwable.
+	 * @return int Gateway configuration post ID.
+	 */
+	private function create_gateway_configuration_that_throws( \Throwable $throwable ) {
+		$gateway = new class( $throwable ) extends PronamicGateway {
+			/**
+			 * Construct gateway.
+			 *
+			 * @param \Throwable $throwable Throwable.
+			 */
+			public function __construct( private \Throwable $throwable ) {
+				parent::__construct();
+			}
+
+			/**
+			 * Start payment.
+			 *
+			 * @param Payment $payment Payment.
+			 * @return void
+			 * @throws \Throwable Throws the given throwable.
+			 */
+			public function start( Payment $payment ) {
+				throw $this->throwable;
+			}
+		};
+
+		$integration = new class( $gateway ) extends AbstractGatewayIntegration {
+			/**
+			 * Construct gateway integration.
+			 *
+			 * @param PronamicGateway $gateway Gateway.
+			 */
+			public function __construct( private PronamicGateway $gateway ) {
+				parent::__construct( [ 'id' => 'memberpress-test' ] );
+			}
+
+			/**
+			 * Get gateway.
+			 *
+			 * @param int $post_id Post ID.
+			 * @return PronamicGateway
+			 */
+			public function get_gateway( $post_id ) {
+				return $this->gateway;
+			}
+		};
+
+		\pronamic_pay_plugin()->gateway_integrations = new GatewayIntegrations( [ $integration ] );
+
+		return \wp_insert_post(
+			[
+				'post_type'   => 'pronamic_gateway',
+				'post_status' => 'publish',
+				'post_title'  => 'Gateway',
+				'meta_input'  => [
+					'_pronamic_gateway_id' => 'memberpress-test',
+				],
+			]
+		);
+	}
+
+	/**
+	 * Create a stored MemberPress transaction for a one-time payment.
+	 *
+	 * @return MeprTransaction
+	 */
+	private function create_memberpress_transaction() {
+		$product = new MeprProduct();
+
+		$product->post_title  = 'Membership';
+		$product->price       = 10.00;
+		$product->period_type = 'lifetime';
+
+		$product->store();
+
+		$transaction = new MeprTransaction();
+
+		$transaction->user_id    = 1;
+		$transaction->product_id = $product->ID;
+		$transaction->amount     = 10.00;
+		$transaction->total      = 10.00;
+
+		$transaction->store();
+
+		return $transaction;
+	}
+
+	/**
+	 * Test that a PHP error of the payment provider gateway fails the payment
+	 * with a MemberPress gateway exception.
+	 *
+	 * Pronamic Pay throws the error again after it marked the payment as
+	 * failed. MemberPress only catches exceptions while processing the payment
+	 * form, an error would end the checkout with a fatal error.
+	 *
+	 * @link https://github.com/pronamic/wp-pay-core/blob/v4.37.0/src/Plugin.php#L1030-L1052
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprCheckoutCtrl.php#L1113-L1122
+	 */
+	public function test_process_payment_error_at_payment_provider() {
+		$error = new \TypeError( 'Unsupported operand types: string + array' );
+
+		$transaction = $this->create_memberpress_transaction();
+
+		$gateway = new Gateway();
+
+		$gateway->load( [ 'config_id' => $this->create_gateway_configuration_that_throws( $error ) ] );
+
+		try {
+			$gateway->process_payment( $transaction );
+
+			$this->fail( 'A PHP error of the payment provider gateway did not fail the payment.' );
+		} catch ( MeprGatewayException $exception ) {
+			$this->assertSame( Plugin::get_default_error_message(), $exception->getMessage() );
+			$this->assertSame( $error, $exception->getPrevious() );
+		}
+
+		$payments = \get_pronamic_payments_by_source( 'memberpress_transaction', $transaction->id );
+
+		$this->assertCount( 1, $payments );
+		$this->assertSame( PaymentStatus::FAILURE, \reset( $payments )->get_status() );
+	}
+
+	/**
+	 * Test that an exception of the payment provider gateway is not converted,
+	 * MemberPress shows its message in the checkout.
+	 *
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprCheckoutCtrl.php#L1113-L1122
+	 */
+	public function test_process_payment_exception_at_payment_provider() {
+		$exception = new \Exception( 'The payment provider is not available.' );
+
+		$gateway = new Gateway();
+
+		$gateway->load( [ 'config_id' => $this->create_gateway_configuration_that_throws( $exception ) ] );
+
+		$this->expectExceptionObject( $exception );
+
+		$gateway->process_payment( $this->create_memberpress_transaction() );
+	}
+
+	/**
+	 * Test that the payment form of the two-step checkout posts the
+	 * transaction and its checkout token.
+	 *
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprCheckoutCtrl.php#L1093-L1105
+	 */
+	public function test_display_payment_form() {
+		$transaction = $this->create_memberpress_transaction();
+
+		$gateway = new Gateway();
+
+		$gateway->load( [ 'config_id' => $this->create_gateway_configuration_that_throws( new \Exception( 'Not started.' ) ) ] );
+
+		\ob_start();
+
+		$gateway->display_payment_form( 10.00, $transaction->user(), $transaction->product_id, $transaction->id );
+
+		$output = (string) \ob_get_clean();
+
+		$this->assertStringContainsString( '<input type="hidden" name="mepr_transaction_id" value="' . $transaction->id . '"/>', $output );
+		$this->assertStringContainsString( 'name="mepr_checkout_token" value="' . $transaction->checkout_token() . '"', $output );
 	}
 
 	/**

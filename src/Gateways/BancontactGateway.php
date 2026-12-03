@@ -15,8 +15,7 @@ use Pronamic\WordPress\Pay\Core\PaymentMethods;
 /**
  * WordPress pay MemberPress Bancontact/Mister Cash gateway
  *
- * @version 3.1.0
- * @since   1.0.0
+ * @since 1.0.0
  */
 class BancontactGateway extends Gateway {
 	/**

@@ -15,8 +15,7 @@ use Pronamic\WordPress\Pay\Core\PaymentMethods;
 /**
  * WordPress pay MemberPress Direct Debit mandate via iDEAL gateway
  *
- * @version 3.1.0
- * @since   2.0.0
+ * @since 2.0.0
  */
 class DirectDebitIDealGateway extends Gateway {
 	/**

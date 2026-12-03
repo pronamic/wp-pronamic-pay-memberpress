@@ -13,14 +13,12 @@ namespace Pronamic\WordPress\Pay\Extensions\MemberPress\Gateways;
 use MeprBaseRealGateway;
 use MeprGatewayException;
 use MeprOptions;
-use MeprProduct;
 use MeprSubscription;
 use MeprTransaction;
 use MeprTransactionsHelper;
 use MeprUser;
 use MeprUtils;
 use MeprView;
-use Pronamic\WordPress\Money\Money;
 use Pronamic\WordPress\Money\TaxedMoney;
 use Pronamic\WordPress\Number\Number;
 use Pronamic\WordPress\Pay\Core\PaymentMethods;
@@ -34,8 +32,7 @@ use Pronamic\WordPress\Pay\Subscriptions\SubscriptionStatus;
 /**
  * WordPress pay MemberPress gateway
  *
- * @version 3.1.0
- * @since   1.0.0
+ * @since 1.0.0
  */
 class Gateway extends MeprBaseRealGateway {
 	/**
@@ -203,7 +200,7 @@ class Gateway extends MeprBaseRealGateway {
 	/**
 	 * Set the default settings.
 	 *
-	 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/lib/MeprBaseGateway.php#L76-L77
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L151-L156
 	 * @return void
 	 */
 	protected function set_defaults() {
@@ -222,8 +219,6 @@ class Gateway extends MeprBaseRealGateway {
 				'desc'           => '',
 				'use_desc'       => true,
 				'config_id'      => '',
-				'email'          => '',
-				'sandbox'        => false,
 				'debug'          => false,
 				'minimum_amount' => '',
 			],
@@ -242,12 +237,11 @@ class Gateway extends MeprBaseRealGateway {
 	/**
 	 * Process payment.
 	 *
-	 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/lib/MeprBaseGateway.php#L149-L152
-	 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/gateways/MeprStripeGateway.php#L520-L585
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L278-L286
 	 * @param MeprTransaction $transaction MemberPress transaction object.
 	 * @return void
 	 * @throws \Exception Throws exception if gateway only supports one time payments.
-	 * @throws MeprGatewayException Throws MemberPress gateway exception when the gateway configuration does not exist.
+	 * @throws MeprGatewayException Throws MemberPress gateway exception when the gateway configuration does not exist or the gateway ends with a PHP error.
 	 */
 	public function process_payment( $transaction ) {
 		// Gateway.
@@ -294,7 +288,20 @@ class Gateway extends MeprBaseRealGateway {
 
 		$payment->set_payment_method( $this->payment_method );
 
-		$payment = Plugin::start_payment( $payment );
+		/**
+		 * Pronamic Pay throws a PHP error of the gateway again after it
+		 * marked the payment as failed. MemberPress only catches exceptions
+		 * while processing the payment form, so the error is converted to
+		 * show an error in the checkout.
+		 *
+		 * @link https://github.com/pronamic/wp-pay-core/blob/v4.37.0/src/Plugin.php#L1030-L1052
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprCheckoutCtrl.php#L1113-L1122
+		 */
+		try {
+			$payment = Plugin::start_payment( $payment );
+		} catch ( \Error $error ) {
+			throw new MeprGatewayException( \esc_html( Plugin::get_default_error_message() ), 0, $error );
+		}
 
 		$gateway->redirect( $payment );
 	}
@@ -340,7 +347,7 @@ class Gateway extends MeprBaseRealGateway {
 	/**
 	 * Process refund.
 	 *
-	 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/lib/MeprBaseGateway.php#L161-L163
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L298-L305
 	 * @param MeprTransaction $transaction MemberPress transaction object.
 	 * @return void
 	 * @throws MeprGatewayException Throws MemberPress gateway exception when unable to process refund.
@@ -368,8 +375,6 @@ class Gateway extends MeprBaseRealGateway {
 		} catch ( \Exception $exception ) {
 			throw new MeprGatewayException( \esc_html( $exception->getMessage() ) );
 		}
-
-		$this->record_refund();
 	}
 
 	/**
@@ -808,7 +813,7 @@ class Gateway extends MeprBaseRealGateway {
 	 * This spits out html for the payment form on the registration / payment
 	 * page for the user to fill out for payment.
 	 *
-	 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/controllers/MeprCheckoutCtrl.php#L571
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprCheckoutCtrl.php#L1054
 	 * @param float    $amount     Transaction amount to create a payment form for.
 	 * @param MeprUser $user       MemberPress user object.
 	 * @param int      $product_id Product ID.
@@ -839,17 +844,7 @@ class Gateway extends MeprBaseRealGateway {
 		}
 
 		// Invoice.
-		$product = new MeprProduct( $product_id );
-
-		$coupon = false;
-
 		$txn = new MeprTransaction( $txn_id );
-
-		// Artificially set the price of the $prd in case a coupon was used.
-		if ( $product->price !== $amount ) {
-			$coupon         = true;
-			$product->price = $amount;
-		}
 
 		$invoice = MeprTransactionsHelper::get_invoice( $txn );
 

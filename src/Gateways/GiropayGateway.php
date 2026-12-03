@@ -15,8 +15,7 @@ use Pronamic\WordPress\Pay\Core\PaymentMethods;
 /**
  * WordPress pay MemberPress Giropay gateway
  *
- * @version 3.1.0
- * @since   3.0.3
+ * @since 3.0.3
  */
 class GiropayGateway extends Gateway {
 	/**

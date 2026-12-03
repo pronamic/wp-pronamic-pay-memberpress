@@ -11,6 +11,7 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 - Changed text domain from `pronamic_ideal` to `pronamic-pay-memberpress`.
 - Requires PHP 8.3 or higher.
 - Modernized code with Rector to PHP 8.3.
+- Requires WordPress 6.8 or higher. Removed dead code from the gateway, the unused `email` and `sandbox` gateway settings and the unused `Extension::SLUG` constant, and updated the repository URLs in `composer.json` and `package.json` ([#103](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/103)).
 
 ### Fixed
 
@@ -37,6 +38,7 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 - Fixed the limit reached actions of MemberPress, with the `mepr_limit_payment_cycles_reached` action, running a second time when the Pronamic Pay subscription completes after the last payment cycle. They now run once, when MemberPress cancels the subscription at the limit of payment cycles ([#92](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/92)).
 - Fixed the "Update" link on the account page being shown for a subscription without a Pronamic Pay subscription, where the page could only tell that the payment method can not be updated. The link is now hidden, as MemberPress allows a gateway to do ([#102](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/102)).
 - Fixed the generic "Pronamic" gateway, without a fixed payment method, not having the subscription capabilities of MemberPress, so members could not pause and resume a subscription that was started with it. The gateway now has these capabilities when the Pronamic Pay gateway supports recurring payments ([#94](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/94)).
+- Fixed a PHP error in the gateway of the payment provider ending the checkout with a fatal error when the payment is started. The checkout now shows an error, as it does for an exception ([#103](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/103)).
 
 ### Added
 

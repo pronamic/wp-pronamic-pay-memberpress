@@ -17,8 +17,7 @@ use WP_Query;
 /**
  * Upgrade 3.1.0
  *
- * @version 3.1.0
- * @since   3.1.0
+ * @since 3.1.0
  */
 class Upgrade310 extends Upgrade {
 	/**

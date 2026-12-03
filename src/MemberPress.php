@@ -17,8 +17,7 @@ use MeprOptions;
 /**
  * WordPress pay MemberPress
  *
- * @version 3.1.0
- * @since   1.0.0
+ * @since 1.0.0
  */
 class MemberPress {
 	/**
