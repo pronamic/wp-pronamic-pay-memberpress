@@ -1214,12 +1214,24 @@ class Gateway extends MeprBaseRealGateway {
 	/**
 	 * Is test mode.
 	 *
-	 * @link https://gitlab.com/pronamic/memberpress/blob/1.2.4/app/lib/MeprBaseGateway.php#L374-375
-	 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/gateways/MeprStripeGateway.php#L2113-L2121
+	 * The mode follows the Pronamic Pay gateway configuration, as the gateways
+	 * of MemberPress follow their own test mode or sandbox setting. MemberPress
+	 * reports the mode of each gateway in its usage data.
+	 *
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L797-L802
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprStripeGateway.php#L5204-L5218
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprPayPalStandardGateway.php#L1396-L1404
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprUsage.php#L488
 	 * @return boolean
 	 */
 	public function is_test_mode() {
-		return false;
+		$gateway = Plugin::get_gateway( (int) $this->get_config_id() );
+
+		if ( null === $gateway ) {
+			return false;
+		}
+
+		return \Pronamic\WordPress\Pay\Core\Gateway::MODE_TEST === $gateway->get_mode();
 	}
 
 	/**

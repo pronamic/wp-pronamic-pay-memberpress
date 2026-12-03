@@ -736,4 +736,134 @@ class GatewayTest extends TestCase {
 
 		$this->assertStringNotContainsString( 'mepr-account-update', $actions );
 	}
+
+	/**
+	 * Create a stored Pronamic Pay gateway configuration in the given mode.
+	 *
+	 * The gateway of the configuration gets the mode of its integration, as
+	 * the gateway integrations of Pronamic Pay do.
+	 *
+	 * @param string $mode Mode, `test` or `live`.
+	 * @return int Gateway configuration post ID.
+	 */
+	private function create_gateway_configuration_in_mode( $mode ) {
+		$integration = new class(
+			[
+				'id'   => 'memberpress-' . $mode,
+				'mode' => $mode,
+			]
+		) extends AbstractGatewayIntegration {
+			/**
+			 * Get gateway.
+			 *
+			 * @param int $post_id Post ID.
+			 * @return PronamicGateway
+			 */
+			public function get_gateway( $post_id ) {
+				$gateway = new class() extends PronamicGateway {};
+
+				$gateway->set_mode( $this->get_mode() );
+
+				return $gateway;
+			}
+		};
+
+		\pronamic_pay_plugin()->gateway_integrations = new GatewayIntegrations( [ ...\pronamic_pay_plugin()->gateway_integrations, $integration ] );
+
+		return \wp_insert_post(
+			[
+				'post_type'   => 'pronamic_gateway',
+				'post_status' => 'publish',
+				'post_title'  => 'Gateway in ' . $mode . ' mode',
+				'meta_input'  => [
+					'_pronamic_gateway_id' => 'memberpress-' . $mode,
+				],
+			]
+		);
+	}
+
+	/**
+	 * Test that a gateway with a configuration in test mode is in test mode.
+	 *
+	 * MemberPress reports the mode of each gateway in its usage data.
+	 *
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprUsage.php#L488
+	 */
+	public function test_is_test_mode_with_test_configuration() {
+		$gateway = new Gateway();
+
+		$gateway->load( [ 'config_id' => $this->create_gateway_configuration_in_mode( 'test' ) ] );
+
+		$this->assertTrue( $gateway->is_test_mode() );
+	}
+
+	/**
+	 * Test that a gateway with a configuration in live mode is not in test
+	 * mode.
+	 */
+	public function test_is_test_mode_with_live_configuration() {
+		$gateway = new Gateway();
+
+		$gateway->load( [ 'config_id' => $this->create_gateway_configuration_in_mode( 'live' ) ] );
+
+		$this->assertFalse( $gateway->is_test_mode() );
+	}
+
+	/**
+	 * Test that a gateway without its own gateway configuration follows the
+	 * mode of the default configuration, which is used for its payments.
+	 */
+	public function test_is_test_mode_with_default_test_configuration() {
+		\update_option( 'pronamic_pay_config_id', $this->create_gateway_configuration_in_mode( 'test' ) );
+
+		$gateway = new Gateway();
+
+		$gateway->load( [] );
+
+		$this->assertTrue( $gateway->is_test_mode() );
+	}
+
+	/**
+	 * Test that the test mode of the gateway's own configuration wins over the
+	 * live mode of the default configuration.
+	 */
+	public function test_is_test_mode_with_test_configuration_and_default_live_configuration() {
+		$config_id = $this->create_gateway_configuration_in_mode( 'test' );
+
+		\update_option( 'pronamic_pay_config_id', $this->create_gateway_configuration_in_mode( 'live' ) );
+
+		$gateway = new Gateway();
+
+		$gateway->load( [ 'config_id' => $config_id ] );
+
+		$this->assertTrue( $gateway->is_test_mode() );
+	}
+
+	/**
+	 * Test that the live mode of the gateway's own configuration wins over the
+	 * test mode of the default configuration.
+	 */
+	public function test_is_test_mode_with_live_configuration_and_default_test_configuration() {
+		$config_id = $this->create_gateway_configuration_in_mode( 'live' );
+
+		\update_option( 'pronamic_pay_config_id', $this->create_gateway_configuration_in_mode( 'test' ) );
+
+		$gateway = new Gateway();
+
+		$gateway->load( [ 'config_id' => $config_id ] );
+
+		$this->assertFalse( $gateway->is_test_mode() );
+	}
+
+	/**
+	 * Test that a gateway without a gateway configuration is not in test
+	 * mode.
+	 */
+	public function test_is_test_mode_without_gateway_configuration() {
+		$gateway = new Gateway();
+
+		$gateway->load( [] );
+
+		$this->assertFalse( $gateway->is_test_mode() );
+	}
 }
