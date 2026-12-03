@@ -179,8 +179,10 @@ class Gateway extends MeprBaseRealGateway {
 
 		/**
 		 * The generic gateway has no payment method, the member chooses one
-		 * at the payment provider. It follows the Pronamic Pay gateway, as
-		 * the check for a recurring product in `process_payment()` does.
+		 * at the payment provider. It follows the Pronamic Pay gateway. The
+		 * check for a recurring product in `process_payment()` and the
+		 * payment methods filter of the extension read the
+		 * `create-subscriptions` capability that is set here.
 		 *
 		 * MemberPress only offers "Pause" and "Resume" for a gateway with the
 		 * `suspend-subscriptions` capability, and it starts a separate payment
@@ -293,9 +295,16 @@ class Gateway extends MeprBaseRealGateway {
 		/**
 		 * Recurring product at gateways without recurring support.
 		 *
+		 * The capability follows the payment method of this gateway.
+		 * MemberPress accepts every active payment method of the membership
+		 * when the registration form is posted, also a payment method that
+		 * the form does not offer.
+		 *
 		 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/6
+		 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/93
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/models/MeprUser.php#L1387-L1404
 		 */
-		if ( ! $transaction->is_one_time_payment() && ! $gateway->supports( 'recurring' ) ) {
+		if ( ! $transaction->is_one_time_payment() && ! $this->can( 'create-subscriptions' ) ) {
 			throw new \Exception( \esc_html__( 'This gateway only supports one time payments.', 'pronamic-pay-memberpress' ) );
 		}
 

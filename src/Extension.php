@@ -97,6 +97,8 @@ class Extension extends AbstractPluginIntegration {
 
 		\add_action( 'mepr_subscription_saved', $this->memberpress_subscription_saved( ... ), 10, 1 );
 
+		\add_filter( 'mepr_options_helper_payment_methods', $this->memberpress_payment_methods( ... ), 10, 3 );
+
 		// MemberPress subscription email parameters.
 		\add_filter( 'mepr_subscription_email_params', $this->subscription_email_params( ... ), 10, 2 );
 		\add_filter( 'mepr_transaction_email_params', $this->transaction_email_params( ... ), 10, 2 );
@@ -126,6 +128,46 @@ class Extension extends AbstractPluginIntegration {
 		$paths[] = __DIR__ . '/../gateways/';
 
 		return $paths;
+	}
+
+	/**
+	 * Leave the gateways that can not create subscriptions out of the payment
+	 * methods of a recurring membership.
+	 *
+	 * MemberPress does not check the `create-subscriptions` capability when it
+	 * lists the payment methods of a membership, it uses this filter itself to
+	 * leave out the gateways that are not connected. For a paid trial a
+	 * gateway without the `subscription-trial-payment` capability still
+	 * creates the subscription after the separate trial payment, so a
+	 * membership with a trial is no exception.
+	 *
+	 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/93
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprCheckoutCtrl.php#L549-L554
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprCheckoutCtrl.php#L1171-L1186
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/helpers/MeprOptionsHelper.php#L440-L444
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L555-L565
+	 * @param string[]         $payment_method_ids MemberPress payment method IDs.
+	 * @param string           $field_name         Field name.
+	 * @param MeprProduct|null $product            Membership.
+	 * @return string[]
+	 */
+	public function memberpress_payment_methods( $payment_method_ids, $field_name, $product = null ) {
+		if ( ! $product instanceof MeprProduct || $product->is_one_time_payment() ) {
+			return $payment_method_ids;
+		}
+
+		$mepr_options = MeprOptions::fetch();
+
+		return \array_values(
+			\array_filter(
+				$payment_method_ids,
+				function ( $payment_method_id ) use ( $mepr_options ) {
+					$memberpress_gateway = $mepr_options->payment_method( $payment_method_id );
+
+					return ! $memberpress_gateway instanceof Gateway || $memberpress_gateway->can( 'create-subscriptions' );
+				}
+			)
+		);
 	}
 
 	/**
