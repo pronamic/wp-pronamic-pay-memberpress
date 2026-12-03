@@ -157,6 +157,8 @@ class Gateway extends MeprBaseRealGateway {
 				[
 					'create-subscriptions',
 					'update-subscriptions',
+					'suspend-subscriptions',
+					'resume-subscriptions',
 					'subscription-trial-payment',
 				]
 			);
@@ -532,20 +534,13 @@ class Gateway extends MeprBaseRealGateway {
 			return;
 		}
 
-		$memberpress_subscription->status = MeprSubscription::$active_str;
-
-		$memberpress_subscription->store();
-
 		/**
-		 * If the Pronamic subscription requires a follow-up payment start this.
+		 * The Pronamic subscription is updated before the MemberPress
+		 * subscription is stored, as storing it rebuilds the phases from
+		 * the next payment date.
 		 *
-		 * @todo
+		 * @see \Pronamic\WordPress\Pay\Extensions\MemberPress\Extension::memberpress_subscription_saved()
 		 */
-
-		// Send resumed subscription notices.
-		MeprUtils::send_resumed_sub_notices( $memberpress_subscription );
-
-		// Add note.
 		$note = sprintf(
 			/* translators: %s: extension name */
 			__( '%s subscription reactivated.', 'pronamic-pay-memberpress' ),
@@ -556,10 +551,33 @@ class Gateway extends MeprBaseRealGateway {
 
 		// The status of canceled or completed subscriptions will not be changed automatically.
 		if ( ! in_array( $pronamic_subscription->get_status(), [ SubscriptionStatus::CANCELLED, SubscriptionStatus::COMPLETED ], true ) ) {
+			/**
+			 * A subscription resumed within the paid period is paid again at
+			 * the end of that period. A subscription resumed after the paid
+			 * period is paid right away, as the Stripe gateway of MemberPress
+			 * does.
+			 *
+			 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprStripeGateway.php#L4300-L4325
+			 */
+			$now = new \DateTimeImmutable();
+
+			$next_payment_date = $pronamic_subscription->get_next_payment_date();
+
+			if ( null !== $next_payment_date && $next_payment_date < $now ) {
+				$pronamic_subscription->set_next_payment_date( $now );
+			}
+
 			$pronamic_subscription->set_status( SubscriptionStatus::ACTIVE );
 
 			$pronamic_subscription->save();
 		}
+
+		$memberpress_subscription->status = MeprSubscription::$active_str;
+
+		$memberpress_subscription->store();
+
+		// Send resumed subscription notices.
+		MeprUtils::send_resumed_sub_notices( $memberpress_subscription );
 	}
 
 	/**

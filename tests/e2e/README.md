@@ -66,7 +66,8 @@ e2e state <user>
 
 Other commands: `signup <user> <product>` (upgrade), `free <user>`
 (downgrade to the free membership), `cancel <memberpress-subscription>`,
-`refund <memberpress-transaction>` (the refund button in the MemberPress admin)
+`refund <memberpress-transaction>` (the refund button in the MemberPress admin),
+`pause <memberpress-subscription>` and `resume <memberpress-subscription>` (the pause and resume links on the account page)
 and `renew <memberpress-subscription> --manual` (a payment on the renewal page
 of Pronamic Pay instead of a direct debit).
 `e2e member --limit-cycles=2` ends the subscription after two payments and
