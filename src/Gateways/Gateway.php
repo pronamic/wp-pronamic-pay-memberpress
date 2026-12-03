@@ -531,7 +531,7 @@ class Gateway extends MeprBaseRealGateway {
 	 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/gateways/MeprStripeGateway.php#L1429-L1459
 	 * @param int $subscription_id Subscription id.
 	 * @return void
-	 * @throws MeprGatewayException Throws MemberPress gateway exception when the subscription is already paused or has no Pronamic subscription.
+	 * @throws MeprGatewayException Throws MemberPress gateway exception when the subscription is already paused, has no Pronamic subscription or has a Pronamic subscription that is cancelled or completed.
 	 */
 	public function process_suspend_subscription( $subscription_id ) {
 		$memberpress_subscription = MemberPress::get_subscription_by_id( $subscription_id );
@@ -567,6 +567,25 @@ class Gateway extends MeprBaseRealGateway {
 			throw new MeprGatewayException( \esc_html__( 'Unable to pause subscription because Pronamic Pay subscription does not exist.', 'pronamic-pay-memberpress' ) );
 		}
 
+		/**
+		 * The payments of a cancelled or completed Pronamic subscription have
+		 * ended, there is nothing to pause and its status is not changed
+		 * automatically. MemberPress offers "Resume" for a paused subscription
+		 * and "Cancel" for an active subscription only: the subscription stays
+		 * active, so the member can still cancel it. The gateways of
+		 * MemberPress fail as well and leave the subscription alone if the
+		 * payment provider can not pause it, as for a subscription that no
+		 * longer exists there.
+		 *
+		 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/108
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L692-L731
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprPayPalStandardGateway.php#L827-L843
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprStripeGateway.php#L4199-L4213
+		 */
+		if ( in_array( $pronamic_subscription->get_status(), [ SubscriptionStatus::CANCELLED, SubscriptionStatus::COMPLETED ], true ) ) {
+			throw new MeprGatewayException( \esc_html__( 'Unable to pause subscription because the automatic payments have ended.', 'pronamic-pay-memberpress' ) );
+		}
+
 		$memberpress_subscription->status = MeprSubscription::$suspended_str;
 
 		$memberpress_subscription->store();
@@ -582,12 +601,9 @@ class Gateway extends MeprBaseRealGateway {
 
 		$pronamic_subscription->add_note( $note );
 
-		// The status of canceled or completed subscriptions will not be changed automatically.
-		if ( ! in_array( $pronamic_subscription->get_status(), [ SubscriptionStatus::CANCELLED, SubscriptionStatus::COMPLETED ], true ) ) {
-			$pronamic_subscription->set_status( SubscriptionStatus::ON_HOLD );
+		$pronamic_subscription->set_status( SubscriptionStatus::ON_HOLD );
 
-			$pronamic_subscription->save();
-		}
+		$pronamic_subscription->save();
 	}
 
 	/**
@@ -607,7 +623,7 @@ class Gateway extends MeprBaseRealGateway {
 	 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/gateways/MeprStripeGateway.php#L1489-L1550
 	 * @param int $subscription_id Subscription id.
 	 * @return void
-	 * @throws MeprGatewayException Throws MemberPress gateway exception when the subscription is already active or has no Pronamic subscription.
+	 * @throws MeprGatewayException Throws MemberPress gateway exception when the subscription is already active, has no Pronamic subscription or has a Pronamic subscription that is cancelled or completed.
 	 */
 	public function process_resume_subscription( $subscription_id ) {
 		$memberpress_subscription = MemberPress::get_subscription_by_id( $subscription_id );
@@ -636,6 +652,19 @@ class Gateway extends MeprBaseRealGateway {
 		}
 
 		/**
+		 * A cancelled or completed Pronamic subscription does not start
+		 * payments again, see the pause above. The gateways of MemberPress
+		 * fail as well and leave the subscription paused if the payments can
+		 * not be started at the payment provider.
+		 *
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprPayPalStandardGateway.php#L881-L888
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprStripeGateway.php#L4353-L4368
+		 */
+		if ( in_array( $pronamic_subscription->get_status(), [ SubscriptionStatus::CANCELLED, SubscriptionStatus::COMPLETED ], true ) ) {
+			throw new MeprGatewayException( \esc_html__( 'Unable to resume subscription because the automatic payments have ended.', 'pronamic-pay-memberpress' ) );
+		}
+
+		/**
 		 * The Pronamic subscription is updated before the MemberPress
 		 * subscription is stored, as storing it rebuilds the phases from
 		 * the next payment date.
@@ -650,28 +679,25 @@ class Gateway extends MeprBaseRealGateway {
 
 		$pronamic_subscription->add_note( $note );
 
-		// The status of canceled or completed subscriptions will not be changed automatically.
-		if ( ! in_array( $pronamic_subscription->get_status(), [ SubscriptionStatus::CANCELLED, SubscriptionStatus::COMPLETED ], true ) ) {
-			/**
-			 * A subscription resumed within the paid period is paid again at
-			 * the end of that period. A subscription resumed after the paid
-			 * period is paid right away, as the Stripe gateway of MemberPress
-			 * does.
-			 *
-			 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprStripeGateway.php#L4300-L4325
-			 */
-			$now = new \DateTimeImmutable();
+		/**
+		 * A subscription resumed within the paid period is paid again at
+		 * the end of that period. A subscription resumed after the paid
+		 * period is paid right away, as the Stripe gateway of MemberPress
+		 * does.
+		 *
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprStripeGateway.php#L4300-L4325
+		 */
+		$now = new \DateTimeImmutable();
 
-			$next_payment_date = $pronamic_subscription->get_next_payment_date();
+		$next_payment_date = $pronamic_subscription->get_next_payment_date();
 
-			if ( null !== $next_payment_date && $next_payment_date < $now ) {
-				$pronamic_subscription->set_next_payment_date( $now );
-			}
-
-			$pronamic_subscription->set_status( SubscriptionStatus::ACTIVE );
-
-			$pronamic_subscription->save();
+		if ( null !== $next_payment_date && $next_payment_date < $now ) {
+			$pronamic_subscription->set_next_payment_date( $now );
 		}
+
+		$pronamic_subscription->set_status( SubscriptionStatus::ACTIVE );
+
+		$pronamic_subscription->save();
 
 		$memberpress_subscription->status = MeprSubscription::$active_str;
 
