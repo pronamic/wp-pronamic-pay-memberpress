@@ -42,6 +42,7 @@
 		"e2e": "wp-scripts test-playwright --config tests/e2e/playwright.config.js",
 		"e2e:setup": "wp-env run cli wp plugin activate memberpress pronamic-pay-memberpress pronamic-pay-memberpress-e2e",
 		"e2e:seed": "npm run e2e:setup && wp-env run cli wp pronamic-pay-memberpress-e2e seed",
+		"e2e:seed-mollie": "wp-env run cli wp pronamic-pay-memberpress-e2e seed-mollie --api-key=$MOLLIE_API_KEY",
 		"e2e:clean": "wp-env run cli wp pronamic-pay-memberpress-e2e clean",
 		"e2e:report": "playwright show-report tests/e2e/artifacts/report",
 		"start": "wp-env start && npm run setup && npm run login",

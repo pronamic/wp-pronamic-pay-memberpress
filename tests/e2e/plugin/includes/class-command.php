@@ -132,6 +132,175 @@ class Command {
 	}
 
 	/**
+	 * Seed a gateway configuration with a real Mollie test API key and its MemberPress payment methods.
+	 *
+	 * ## OPTIONS
+	 *
+	 * --api-key=<key>
+	 * : Mollie test API key, starts with `test_`.
+	 *
+	 * @subcommand seed-mollie
+	 * @param array<int, string>    $args       Arguments.
+	 * @param array<string, string> $assoc_args Associative arguments.
+	 * @return void
+	 */
+	public function seed_mollie( $args, $assoc_args ) {
+		$this->check_environment();
+
+		$api_key = (string) ( $assoc_args['api-key'] ?? '' );
+
+		if ( ! \str_starts_with( $api_key, 'test_' ) ) {
+			WP_CLI::error( 'A Mollie test API key that starts with `test_` is required, set `MOLLIE_API_KEY`.' );
+		}
+
+		if ( empty( get_data()['products'] ) ) {
+			WP_CLI::error( 'Run `wp pronamic-pay-memberpress-e2e seed` first.' );
+		}
+
+		WP_CLI::log( 'Seeding the Mollie test mode payment methods…' );
+
+		$data = seed_mollie( $api_key, WP_CLI::log( ... ) );
+
+		WP_CLI::success( \sprintf( 'Gateway configuration %d and %d payment methods seeded.', $data['live_config_id'], \count( get_live_gateway_definitions() ) ) );
+	}
+
+	/**
+	 * Find a member that signed up in the browser and mark it for `clean`.
+	 *
+	 * Prints the user ID and the IDs of the last MemberPress transaction and
+	 * subscription as JSON.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <email>
+	 * : Email address of the member.
+	 *
+	 * @subcommand member-by-email
+	 * @param array<int, string> $args Arguments.
+	 * @return void
+	 */
+	public function member_by_email( $args ) {
+		global $wpdb;
+
+		$this->check_environment();
+
+		$user = \get_user_by( 'email', $args[0] );
+
+		if ( false === $user ) {
+			WP_CLI::error( 'No user with email ' . $args[0] . '.' );
+		}
+
+		\update_user_meta( $user->ID, '_pronamic_pay_memberpress_e2e', '1' );
+
+		$transaction_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT MAX( id ) FROM {$wpdb->prefix}mepr_transactions WHERE user_id = %d", $user->ID ) );
+
+		$transaction = new MeprTransaction( $transaction_id );
+
+		$subscription_id = (int) $transaction->subscription_id;
+
+		$pronamic_subscription = $subscription_id > 0 ? get_pronamic_subscription( $subscription_id ) : null;
+
+		WP_CLI::line(
+			(string) \wp_json_encode(
+				[
+					'user_id'                     => $user->ID,
+					'memberpress_transaction_id'  => $transaction_id,
+					'memberpress_subscription_id' => $subscription_id,
+					'pronamic_subscription_id'    => null === $pronamic_subscription ? null : (int) $pronamic_subscription->get_id(),
+					'renewal_url'                 => $pronamic_subscription?->get_renewal_url(),
+					'mandate_url'                 => $pronamic_subscription?->get_mandate_selection_url(),
+				]
+			)
+		);
+	}
+
+	/**
+	 * Make the next payment of a subscription due today, as if the paid period ends.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <memberpress-subscription>
+	 * : MemberPress subscription ID.
+	 *
+	 * @param array<int, string> $args Arguments.
+	 * @return void
+	 */
+	public function due( $args ) {
+		$this->check_environment();
+
+		$memberpress_subscription = new MeprSubscription( (int) $args[0] );
+
+		$transaction = $memberpress_subscription->latest_txn();
+
+		if ( ! $transaction instanceof MeprTransaction ) {
+			WP_CLI::error( 'No transaction found for MemberPress subscription ' . $args[0] . '.' );
+		}
+
+		$due_date = new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) );
+
+		set_due_date( (int) $memberpress_subscription->id, (int) $transaction->id, $due_date );
+
+		WP_CLI::success( \sprintf( 'MemberPress subscription %d is due on %s, transaction %d expires today.', $memberpress_subscription->id, $due_date->format( 'Y-m-d' ), $transaction->id ) );
+	}
+
+	/**
+	 * Get the status of a payment from Mollie, as the Mollie webhook does.
+	 *
+	 * Mollie can not reach the webhook of a site on localhost.
+	 *
+	 * ## OPTIONS
+	 *
+	 * <pronamic-payment>
+	 * : Pronamic payment ID.
+	 *
+	 * @param array<int, string> $args Arguments.
+	 * @return void
+	 */
+	public function check( $args ) {
+		$this->check_environment();
+
+		$payment = \get_pronamic_payment( (int) $args[0] );
+
+		if ( null === $payment ) {
+			WP_CLI::error( 'Payment ' . $args[0] . ' not found.' );
+		}
+
+		Plugin::update_payment( $payment, false );
+
+		/**
+		 * The test mode page of Mollie to change the status of a payment
+		 * that the member does not pay in the browser, such as a direct
+		 * debit.
+		 *
+		 * @link https://docs.mollie.com/reference/get-payment
+		 */
+		// phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.wp_remote_get_wp_remote_get -- A WP-CLI command of the test helper.
+		$response = \wp_remote_get(
+			'https://api.mollie.com/v2/payments/' . $payment->get_transaction_id(),
+			[
+				'headers' => [
+					'Authorization' => 'Bearer ' . \get_post_meta( (int) $payment->get_config_id(), '_pronamic_gateway_mollie_api_key', true ),
+				],
+			]
+		);
+
+		$mollie_payment = \json_decode( \wp_remote_retrieve_body( $response ), true );
+
+		WP_CLI::line(
+			(string) \wp_json_encode(
+				[
+					'pronamic_payment_id'     => (int) $payment->get_id(),
+					'pronamic_payment_status' => $payment->get_status(),
+					'mollie_payment_id'       => $payment->get_transaction_id(),
+					'mollie_payment_status'   => $mollie_payment['status'] ?? null,
+					'mollie_amount_remaining' => $mollie_payment['amountRemaining']['value'] ?? null,
+					'mollie_change_state_url' => $mollie_payment['_links']['changePaymentState']['href'] ?? null,
+				]
+			)
+		);
+	}
+
+	/**
 	 * Add a member with a recurring membership that is due for renewal.
 	 *
 	 * Prints the IDs as JSON.
@@ -773,10 +942,12 @@ class Command {
 			}
 		}
 
-		if ( ! empty( $data['config_id'] ) ) {
-			\wp_delete_post( (int) $data['config_id'], true );
+		foreach ( [ 'config_id', 'live_config_id' ] as $key ) {
+			if ( ! empty( $data[ $key ] ) ) {
+				\wp_delete_post( (int) $data[ $key ], true );
 
-			WP_CLI::log( \sprintf( 'Gateway configuration %d: removed', $data['config_id'] ) );
+				WP_CLI::log( \sprintf( 'Gateway configuration %d: removed', $data[ $key ] ) );
+			}
 		}
 
 		if ( \class_exists( 'MeprOptions' ) ) {
