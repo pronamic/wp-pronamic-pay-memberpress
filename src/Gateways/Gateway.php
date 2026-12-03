@@ -474,9 +474,11 @@ class Gateway extends MeprBaseRealGateway {
 			return;
 		}
 
-		$pronamic_subscription = \get_pronamic_subscription_by_meta( '_pronamic_subscription_source_id', $memberpress_subscription->id );
+		$pronamic_subscriptions = \get_pronamic_subscriptions_by_source( 'memberpress_subscription', $memberpress_subscription->id );
 
-		if ( ! $pronamic_subscription ) {
+		$pronamic_subscription = \reset( $pronamic_subscriptions );
+
+		if ( false === $pronamic_subscription ) {
 			return;
 		}
 
@@ -535,9 +537,11 @@ class Gateway extends MeprBaseRealGateway {
 			return;
 		}
 
-		$pronamic_subscription = get_pronamic_subscription_by_meta( '_pronamic_subscription_source_id', $memberpress_subscription->id );
+		$pronamic_subscriptions = \get_pronamic_subscriptions_by_source( 'memberpress_subscription', $memberpress_subscription->id );
 
-		if ( ! $pronamic_subscription ) {
+		$pronamic_subscription = \reset( $pronamic_subscriptions );
+
+		if ( false === $pronamic_subscription ) {
 			return;
 		}
 
@@ -618,9 +622,11 @@ class Gateway extends MeprBaseRealGateway {
 			return;
 		}
 
-		$pronamic_subscription = get_pronamic_subscription_by_meta( '_pronamic_subscription_source_id', $memberpress_subscription->id );
+		$pronamic_subscriptions = \get_pronamic_subscriptions_by_source( 'memberpress_subscription', $memberpress_subscription->id );
 
-		if ( ! $pronamic_subscription ) {
+		$pronamic_subscription = \reset( $pronamic_subscriptions );
+
+		if ( false === $pronamic_subscription ) {
 			return;
 		}
 
