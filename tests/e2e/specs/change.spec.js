@@ -90,7 +90,52 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 			expect( state.memberpress_subscriptions[ 0 ].status ).toBe( 'cancelled' );
 			expect( state.pronamic_subscriptions[ 0 ].status ).toBe( 'Cancelled' );
 			expect( state.active_memberships ).toEqual( [ 'Plus (maand)' ] );
-			expect( mailSubjects( state ) ).toContain( stoppedMail );
+			expect( mailSubjects( state ).filter( ( subject ) => subject === stoppedMail ) ).toHaveLength( 1 );
+		} );
+
+		test( 'cancellation on the cancel page of Pronamic Pay cancels both subscriptions and emails the member once', async ( { page }, testInfo ) => {
+			const member = addMember( { gateway } );
+
+			const before = getState( member.user_id );
+
+			await documentStep( page, testInfo, '1-paid-membership', before );
+
+			await page.goto( before.pronamic_subscriptions[ 0 ].cancel_url );
+
+			await page.getByRole( 'button', { name: 'Cancel subscription' } ).click();
+
+			// Pronamic Pay redirects after the cancellation.
+			await page.waitForURL( ( url ) => ! url.searchParams.has( 'subscription' ) );
+
+			const state = getState( member.user_id );
+
+			await documentStep( page, testInfo, '2-cancelled', state );
+
+			expect( state.pronamic_subscriptions[ 0 ].status ).toBe( 'Cancelled' );
+			expect( state.memberpress_subscriptions[ 0 ].status ).toBe( 'cancelled' );
+			expect( state.active_memberships ).toEqual( [ 'Plus (maand)' ] );
+			expect( mailSubjects( state ).filter( ( subject ) => subject === stoppedMail ) ).toHaveLength( 1 );
+		} );
+
+		test( 'cancellation on the cancel page of Pronamic Pay with the silent flag of MemberPress in the URL emails the member', async ( { page }, testInfo ) => {
+			const member = addMember( { gateway } );
+
+			const before = getState( member.user_id );
+
+			// The form of the cancel page posts to the URL of the page, with the flag.
+			await page.goto( `${ before.pronamic_subscriptions[ 0 ].cancel_url }&silent=1` );
+
+			await page.getByRole( 'button', { name: 'Cancel subscription' } ).click();
+
+			// Pronamic Pay redirects after the cancellation.
+			await page.waitForURL( ( url ) => ! url.searchParams.has( 'subscription' ) );
+
+			const state = getState( member.user_id );
+
+			await documentStep( page, testInfo, '1-cancelled', state );
+
+			expect( state.memberpress_subscriptions[ 0 ].status ).toBe( 'cancelled' );
+			expect( mailSubjects( state ).filter( ( subject ) => subject === stoppedMail ) ).toHaveLength( 1 );
 		} );
 	} );
 }

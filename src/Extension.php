@@ -764,14 +764,23 @@ class Extension extends AbstractPluginIntegration {
 	}
 
 	/**
-	 * Perform limit reached actions on subscription completion.
+	 * Perform limit reached actions on subscription completion and record
+	 * the cancellation of a subscription in MemberPress.
 	 *
+	 * The status "On hold" is not passed on as a pause: Pronamic Pay also
+	 * puts a subscription on hold after a failed payment, the gateways of
+	 * MemberPress do not pause a subscription then.
+	 *
+	 * @link https://github.com/pronamic/wp-pay-core/blob/v4.37.0/src/Subscriptions/SubscriptionsModule.php#L150-L169
+	 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/91
 	 * @param Subscription $pronamic_subscription Subscription.
 	 * @return void
 	 */
 	public function subscription_status_update( Subscription $pronamic_subscription ) {
 		// Check status.
-		if ( SubscriptionStatus::COMPLETED != $pronamic_subscription->get_status() ) {
+		$status = $pronamic_subscription->get_status();
+
+		if ( ! \in_array( $status, [ SubscriptionStatus::CANCELLED, SubscriptionStatus::COMPLETED ], true ) ) {
 			return;
 		}
 
@@ -784,7 +793,62 @@ class Extension extends AbstractPluginIntegration {
 			return;
 		}
 
-		$memberpress_subscription->limit_reached_actions();
+		if ( SubscriptionStatus::COMPLETED === $status ) {
+			$memberpress_subscription->limit_reached_actions();
+
+			return;
+		}
+
+		/**
+		 * MemberPress deletes the subscription without a cancellation, the
+		 * Pronamic subscription is cancelled to stop the payments.
+		 *
+		 * @see self::subscription_pre_delete()
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/models/MeprSubscription.php#L262-L287
+		 */
+		if ( \doing_action( 'mepr_subscription_pre_delete' ) ) {
+			return;
+		}
+
+		/**
+		 * The cancellation is recorded as the gateways of MemberPress do
+		 * when the payment provider reports it, with the gateway of the
+		 * MemberPress subscription.
+		 *
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprPayPalStandardGateway.php#L957-L988
+		 */
+		$memberpress_gateway = $memberpress_subscription->payment_method();
+
+		if ( ! $memberpress_gateway instanceof Gateway ) {
+			return;
+		}
+
+		/**
+		 * A cancellation that starts in MemberPress is recorded before the
+		 * Pronamic subscription is cancelled, it is not recorded again, as
+		 * in the gateways of MemberPress.
+		 *
+		 * @see Gateway::process_cancel_subscription()
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprPayPalStandardGateway.php#L971-L974
+		 */
+		if ( MeprSubscription::$cancelled_str === $memberpress_subscription->status ) {
+			return;
+		}
+
+		/**
+		 * This cancellation did not start in MemberPress, so an `expire` or
+		 * `silent` flag in the request is not from MemberPress. A member can
+		 * add them to the URL of the cancel page of Pronamic Pay, to run the
+		 * action for the limit of payment cycles or to cancel without the
+		 * notices. MemberPress removes its flags from the request of a
+		 * member in the same way.
+		 *
+		 * @see Gateway::record_cancel_subscription()
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprAccountCtrl.php#L789-L801
+		 */
+		unset( $_REQUEST['expire'], $_REQUEST['silent'] );
+
+		$memberpress_gateway->record_cancel_subscription( $memberpress_subscription );
 	}
 
 	/**

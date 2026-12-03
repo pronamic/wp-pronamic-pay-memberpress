@@ -686,14 +686,30 @@ class Gateway extends MeprBaseRealGateway {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Flag set by MemberPress in the same request.
 		$is_limit_reached = isset( $_REQUEST['expire'] );
 
-		// The status of canceled or completed subscriptions will not be changed automatically.
-		if ( ! $is_limit_reached && ! in_array( $pronamic_subscription->get_status(), [ SubscriptionStatus::CANCELLED, SubscriptionStatus::COMPLETED ], true ) ) {
-			$pronamic_subscription->set_status( SubscriptionStatus::CANCELLED );
+		/**
+		 * The cancellation is recorded in MemberPress before the Pronamic
+		 * subscription is cancelled. The status update of the Pronamic
+		 * subscription then finds a cancelled MemberPress subscription and
+		 * does not record the cancellation a second time.
+		 *
+		 * The gateways of MemberPress stop the payments first and record
+		 * the cancellation after that. The Pronamic subscription is
+		 * therefore also cancelled when the cancellation can not be
+		 * recorded, such as by an exception in a hook of MemberPress.
+		 *
+		 * @see \Pronamic\WordPress\Pay\Extensions\MemberPress\Extension::subscription_status_update()
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprStripeGateway.php#L4631-L4633
+		 */
+		try {
+			$this->record_cancel_subscription( $memberpress_subscription );
+		} finally {
+			// The status of canceled or completed subscriptions will not be changed automatically.
+			if ( ! $is_limit_reached && ! in_array( $pronamic_subscription->get_status(), [ SubscriptionStatus::CANCELLED, SubscriptionStatus::COMPLETED ], true ) ) {
+				$pronamic_subscription->set_status( SubscriptionStatus::CANCELLED );
 
-			$pronamic_subscription->save();
+				$pronamic_subscription->save();
+			}
 		}
-
-		$this->record_cancel_subscription( $memberpress_subscription );
 	}
 
 	/**
