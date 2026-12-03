@@ -251,6 +251,66 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 			expect( mailSubjects( state ) ).not.toContain( stoppedMail );
 		} );
 
+		test( 'direct debit fails after a later renewal is paid, the paid renewal does not expire', async ( { page }, testInfo ) => {
+			const member = addMember( { gateway } );
+
+			const directDebit = wpJson( 'renew', member.memberpress_subscription_id );
+
+			// While the direct debit is pending, the member pays a renewal on the renewal page.
+			const renewal = wpJson( 'renew', member.memberpress_subscription_id, '--manual' );
+
+			expect( wpJson( 'pay', renewal.pronamic_payment_id ).pronamic_payment_status ).toBe( 'Success' );
+
+			const before = getState( member.user_id );
+
+			await documentStep( page, testInfo, '1-paid', before );
+
+			expect( wpJson( 'pay', directDebit.pronamic_payment_id, '--status=failed' ).pronamic_payment_status ).toBe( 'Failure' );
+
+			wp( 'expire-events' );
+
+			const after = getState( member.user_id );
+
+			await documentStep( page, testInfo, '2-failed', after );
+
+			const transaction = ( state ) =>
+				state.memberpress_transactions.find(
+					( item ) => Number( item.id ) === renewal.memberpress_transaction_id
+				);
+
+			expect( transaction( after ).status ).toBe( 'complete' );
+			expect( transaction( after ).expires_at ).toBe( transaction( before ).expires_at );
+
+			expect( after.active_memberships ).toEqual( [ 'Plus (maand)' ] );
+		} );
+
+		test( 'a renewal on the renewal page that is canceled at the bank keeps the paid period', async ( { page }, testInfo ) => {
+			const member = addMember( { gateway } );
+
+			const renewal = wpJson( 'renew', member.memberpress_subscription_id, '--manual' );
+
+			const before = getState( member.user_id );
+
+			await documentStep( page, testInfo, '1-open', before );
+
+			expect( wpJson( 'pay', renewal.pronamic_payment_id, '--status=canceled' ).pronamic_payment_status ).toBe( 'Cancelled' );
+
+			wp( 'expire-events' );
+
+			const after = getState( member.user_id );
+
+			await documentStep( page, testInfo, '2-canceled', after );
+
+			const transaction = ( state ) =>
+				state.memberpress_transactions.find(
+					( item ) => Number( item.id ) === member.memberpress_transaction_id
+				);
+
+			expect( transaction( after ).expires_at ).toBe( transaction( before ).expires_at );
+
+			expect( after.active_memberships ).toEqual( [ 'Plus (maand)' ] );
+		} );
+
 		test( 'a renewal on the renewal page is not a signup and leaves an older subscription alone', async ( { page }, testInfo ) => {
 			const member = addMember( { gateway, extras: 'old-sub' } );
 
