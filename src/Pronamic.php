@@ -107,7 +107,7 @@ class Pronamic {
 		$payment->set_total_amount(
 			new TaxedMoney(
 				$memberpress_transaction->total,
-				MemberPress::get_currency(),
+				MemberPress::get_currency( $memberpress_transaction ),
 				$memberpress_transaction->tax_amount,
 				$memberpress_transaction->tax_rate
 			)
@@ -224,7 +224,7 @@ class Pronamic {
 				new SubscriptionInterval( 'P' . $memberpress_subscription->trial_days . 'D' ),
 				new TaxedMoney(
 					$trial_total->get_value(),
-					MemberPress::get_currency(),
+					MemberPress::get_currency( $memberpress_subscription ),
 					$memberpress_subscription->trial_tax_amount,
 					$memberpress_subscription->tax_rate
 				)
@@ -256,7 +256,7 @@ class Pronamic {
 			$subscription,
 			$start_date,
 			new SubscriptionInterval( 'P' . $memberpress_product->period . Core_Util::to_period( $memberpress_product->period_type ) ),
-			new Money( $memberpress_subscription->total, MemberPress::get_currency() )
+			new Money( $memberpress_subscription->total, MemberPress::get_currency( $memberpress_subscription ) )
 		);
 
 		$regular_phase->set_total_periods( $total_periods );
