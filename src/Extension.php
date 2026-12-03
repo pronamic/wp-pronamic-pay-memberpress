@@ -199,6 +199,17 @@ class Extension extends AbstractPluginIntegration {
 					'trans_num'     => $transaction->trans_num,
 				];
 
+				/**
+				 * Subscription ID, as in the thank-you URL of the checkout.
+				 *
+				 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprCheckoutCtrl.php#L1124-L1138
+				 */
+				$memberpress_subscription = $transaction->subscription();
+
+				if ( $memberpress_subscription instanceof MeprSubscription ) {
+					$args['subscr_id'] = $memberpress_subscription->subscr_id;
+				}
+
 				$url = $mepr_options->thankyou_page_url( http_build_query( $args ) );
 
 				break;

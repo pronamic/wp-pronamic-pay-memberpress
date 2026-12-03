@@ -30,6 +30,7 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 
 - Added the admin email for a new subscription, as the gateways of MemberPress send it ([#72](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/72)).
 - Added the currency of the MemberPress transaction and subscription to the Pronamic payment and subscription, with the currency of the site as default ([#73](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/73)).
+- Added the subscription ID to the thank-you page URL, as the checkout of MemberPress does ([#74](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/74)).
 
 ## [4.11.2] - 2026-11-02
 
