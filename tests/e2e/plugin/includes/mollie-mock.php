@@ -159,6 +159,17 @@ function mollie_request_data( mixed $body ) {
 			return $pre;
 		}
 
+		/**
+		 * Only answer the requests with the API key of the seeded mock
+		 * configuration, a configuration with a real Mollie API key talks
+		 * to Mollie.
+		 */
+		$headers = \array_change_key_case( (array) ( $args['headers'] ?? [] ) );
+
+		if ( 'Bearer test_e2eMockKeyNotARealMollieKey00' !== ( $headers['authorization'] ?? '' ) ) {
+			return $pre;
+		}
+
 		$method = \strtoupper( $args['method'] ?? 'GET' );
 		$path   = \trim( (string) \preg_replace( '#^/v2/#', '', (string) \wp_parse_url( $url, \PHP_URL_PATH ) ), '/' );
 		$parts  = \explode( '/', $path );

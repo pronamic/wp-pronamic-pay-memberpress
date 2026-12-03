@@ -105,6 +105,14 @@ function get_product_definitions() {
 			'group'       => 'standalone',
 			'order'       => 0,
 		],
+		'once'          => [
+			'title'       => 'Cursus (eenmalig)',
+			'price'       => 9.95,
+			'period'      => 1,
+			'period_type' => 'lifetime',
+			'group'       => 'standalone',
+			'order'       => 1,
+		],
 	];
 }
 
@@ -159,9 +167,14 @@ function seed_base( $log ) {
 		$log( \sprintf( 'Payment method %s (%s): %s', $definition['id'], $definition['label'], $exists ? 'updated' : 'added' ) );
 	}
 
+	// The pause and resume links on the account page.
+	$options->allow_suspend_subs = true;
+
 	$options->store( false );
 
 	$options->payment_methods( true, true );
+
+	$log( 'Option allow pausing subscriptions: on' );
 
 	// Groups.
 	$groups = [
@@ -219,6 +232,102 @@ function seed_base( $log ) {
 	$group->store();
 
 	$log( \sprintf( 'Group %d (Lidmaatschap): upgrade path on, fallback membership %d (Ontdek)', $group->ID, $data['products']['ontdek'] ) );
+
+	\update_option( 'pronamic_pay_memberpress_e2e', $data, false );
+
+	return $data;
+}
+
+/**
+ * MemberPress payment methods with a real Mollie test API key, by key.
+ *
+ * @return array<string, array{id: string, gateway: string, label: string}>
+ */
+function get_live_gateway_definitions() {
+	return [
+		'live-generic'    => [
+			'id'      => 'e2e-live-generic',
+			'gateway' => 'MeprPronamicGateway',
+			'label'   => 'Mollie test: Pronamic (generic)',
+		],
+		'live-ideal'      => [
+			'id'      => 'e2e-live-ideal',
+			'gateway' => 'MeprIDealGateway',
+			'label'   => 'Mollie test: iDEAL',
+		],
+		'live-dd-ideal'   => [
+			'id'      => 'e2e-live-dd-ideal',
+			'gateway' => 'MeprDirectDebitIDealGateway',
+			'label'   => 'Mollie test: Direct debit (mandate via iDEAL)',
+		],
+		'live-creditcard' => [
+			'id'      => 'e2e-live-creditcard',
+			'gateway' => 'MeprCreditCardGateway',
+			'label'   => 'Mollie test: Credit card',
+		],
+	];
+}
+
+/**
+ * Seed a gateway configuration with a real Mollie test API key and its payment methods.
+ *
+ * The payments of these payment methods go to the Mollie test mode, the
+ * Mollie mock only answers the requests with the API key of the mock
+ * configuration.
+ *
+ * @param string   $api_key Mollie test API key.
+ * @param callable $log     Logger, receives a message.
+ * @return array<string, mixed>
+ */
+function seed_mollie( $api_key, $log ) {
+	$data = get_data();
+
+	// Gateway configuration.
+	$config_exists = ! empty( $data['live_config_id'] ) && 'publish' === \get_post_status( $data['live_config_id'] );
+
+	if ( ! $config_exists ) {
+		$data['live_config_id'] = \wp_insert_post(
+			[
+				'post_type'   => 'pronamic_gateway',
+				'post_status' => 'publish',
+				'post_title'  => 'Mollie (E2E test mode)',
+				'meta_input'  => [
+					'_pronamic_gateway_id' => 'mollie',
+				],
+			]
+		);
+	}
+
+	\update_post_meta( $data['live_config_id'], '_pronamic_gateway_mollie_api_key', $api_key );
+
+	$log( \sprintf( 'Gateway configuration %d (Mollie (E2E test mode)): %s, API key %s…', $data['live_config_id'], $config_exists ? 'updated' : 'added', \substr( $api_key, 0, 8 ) ) );
+
+	// MemberPress payment methods.
+	$options = MeprOptions::fetch();
+
+	foreach ( get_live_gateway_definitions() as $key => $definition ) {
+		$exists = isset( $options->integrations[ $definition['id'] ] );
+
+		$options->integrations[ $definition['id'] ] = [
+			'id'        => $definition['id'],
+			'gateway'   => $definition['gateway'],
+			'label'     => $definition['label'],
+			'use_label' => true,
+			'use_icon'  => true,
+			'use_desc'  => true,
+			'desc'      => '',
+			'config_id' => (string) $data['live_config_id'],
+			'saved'     => true,
+		];
+
+		$data['gateways'][ $key ] = $definition['id'];
+
+		$log( \sprintf( 'Payment method %s (%s): %s', $definition['id'], $definition['label'], $exists ? 'updated' : 'added' ) );
+	}
+
+	$options->store( false );
+
+	$options->payment_methods( true, true );
 
 	\update_option( 'pronamic_pay_memberpress_e2e', $data, false );
 
@@ -527,6 +636,7 @@ function get_state( $user_id ) {
 				'status'                      => $subscription->get_status(),
 				'payment_method'              => $subscription->get_payment_method(),
 				'next_payment_date'           => $next_payment_date?->format( 'Y-m-d' ),
+				'mollie_mandate_id'           => $subscription->get_meta( 'mollie_mandate_id' ),
 				'notes'                       => get_notes( (int) $subscription->get_id() ),
 			];
 		}
