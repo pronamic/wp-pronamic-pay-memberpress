@@ -10,12 +10,14 @@ const {
 	documentStep,
 } = require( '../helpers/wp' );
 
+const failedMail = '** Your Transaction Failed';
+
 const refundedMail = '** Your Transaction Was Refunded';
 
 for ( const gateway of [ 'generic', 'ideal' ] ) {
 	test.describe( `Payment, payment method ${ gateway }`, () => {
 		for ( const status of [ 'canceled', 'expired' ] ) {
-			test( `a first payment that is ${ status } returns to the membership page with an error`, async ( { page }, testInfo ) => {
+			test( `a first payment that is ${ status } sends no failed transaction email and returns to the membership page`, async ( { page }, testInfo ) => {
 				const member = addMember( { gateway, firstPayment: status } );
 
 				const state = getState( member.user_id );
@@ -28,11 +30,23 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 
 				expect( transaction.status ).toBe( 'failed' );
 
+				expect( mailSubjects( state ) ).not.toContain( failedMail );
+
 				// The membership page shows the error, so the member can check out again.
 				expect( member.redirect_url ).toContain( '/register/plus-maand/' );
 				expect( member.redirect_url ).toContain( 'mepr_error_key=' );
 			} );
 		}
+
+		test( 'a first payment that fails sends one failed transaction email', async ( { page }, testInfo ) => {
+			const member = addMember( { gateway, firstPayment: 'failed' } );
+
+			const state = getState( member.user_id );
+
+			await documentStep( page, testInfo, '1-failed', state );
+
+			expect( mailSubjects( state ).filter( ( subject ) => subject === failedMail ) ).toHaveLength( 1 );
+		} );
 
 		test( 'a refund in MemberPress refunds the transaction and emails the member once', async ( { page }, testInfo ) => {
 			const member = addMember( { gateway } );
