@@ -25,6 +25,7 @@ use Pronamic\WordPress\Pay\Core\PaymentMethods;
 use Pronamic\WordPress\Pay\Extensions\MemberPress\MemberPress;
 use Pronamic\WordPress\Pay\Extensions\MemberPress\Pronamic;
 use Pronamic\WordPress\Pay\Payments\Payment;
+use Pronamic\WordPress\Pay\Payments\PaymentStatus;
 use Pronamic\WordPress\Pay\Plugin;
 use Pronamic\WordPress\Pay\Refunds\Refund;
 use Pronamic\WordPress\Pay\Subscriptions\SubscriptionStatus;
@@ -383,7 +384,21 @@ class Gateway extends MeprBaseRealGateway {
 	 * @throws MeprGatewayException Throws MemberPress gateway exception when unable to process refund.
 	 */
 	public function process_refund( MeprTransaction $transaction ) {
-		$payments = \get_pronamic_payments_by_source( 'memberpress_transaction', $transaction->id );
+		/**
+		 * A transaction can have several payments, as MemberPress processes
+		 * the payment form again while the transaction is pending. The
+		 * refund goes to the payment that was paid, as the Stripe gateway
+		 * of MemberPress refunds the charge of the transaction. It is for
+		 * the amount that is not refunded yet, the Stripe gateway requests
+		 * the refund without an amount and leaves the amount to Stripe.
+		 *
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L512-L521
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprStripeGateway.php#L3412-L3418
+		 */
+		$payments = \array_filter(
+			\get_pronamic_payments_by_source( 'memberpress_transaction', $transaction->id ),
+			fn( Payment $payment ) => PaymentStatus::SUCCESS === $payment->get_status()
+		);
 
 		$payment = reset( $payments );
 
@@ -399,7 +414,7 @@ class Gateway extends MeprBaseRealGateway {
 		 * @see \Pronamic\WordPress\Pay\Extensions\MemberPress\Extension::maybe_record_memberpress_transaction_refund()
 		 */
 		try {
-			$refund = new Refund( $payment, $payment->get_total_amount() );
+			$refund = new Refund( $payment, $payment->get_total_amount()->subtract( $payment->get_refunded_amount() ) );
 
 			Plugin::create_refund( $refund );
 		} catch ( \Exception $exception ) {

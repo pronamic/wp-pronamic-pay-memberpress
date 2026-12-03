@@ -41,6 +41,7 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 - Fixed the generic "Pronamic" gateway, without a fixed payment method, not having the subscription capabilities of MemberPress, so members could not pause and resume a subscription that was started with it. The gateway now has these capabilities when the Pronamic Pay gateway supports recurring payments ([#94](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/94)).
 - Fixed a PHP error in the gateway of the payment provider ending the checkout with a fatal error when the payment is started. The checkout now shows an error, as it does for an exception ([#103](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/103)).
 - Fixed MemberPress seeing every Pronamic Pay gateway as live. `is_test_mode()` now follows the mode of the Pronamic Pay gateway configuration, for example for the `livemode` value in the usage data of MemberPress ([#101](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/101)).
+- Fixed a refund in the MemberPress admin going to the newest payment of the transaction, also when that payment was not paid, and for the total amount, also when the payment was already partly refunded. The refund now goes to the paid payment, for the amount that is not refunded yet ([#114](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/114)).
 
 ### Added
 
