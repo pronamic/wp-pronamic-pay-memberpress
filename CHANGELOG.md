@@ -25,6 +25,7 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 - Fixed the payment form of the two-step checkout without the MemberPress checkout token, MemberPress redirected visitors who are not logged in back to the membership page ([#67](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/67)).
 - Fixed the redirect after a cancelled, expired or failed first payment, it now shows the error on the membership page instead of using the `payment_form` action that MemberPress no longer has ([#69](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/69)).
 - Fixed the failed transaction emails being sent when a member cancels the first payment or lets it expire ([#70](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/70)).
+- Fixed the next payment date of a subscription being reset to its start date when the MemberPress subscription is saved after the last period. A subscription with a limit of 1 payment cycle was charged twice ([#79](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/79)).
 
 ### Added
 

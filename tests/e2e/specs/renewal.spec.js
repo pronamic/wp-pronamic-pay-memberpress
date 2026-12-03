@@ -302,6 +302,9 @@ for ( const gateway of [ 'generic', 'ideal' ] ) {
 
 			expect( pronamicSubscription.status ).toBe( 'Active' );
 
+			// No next payment, the first period is not collected again.
+			expect( pronamicSubscription.next_payment_date ).toBeNull();
+
 			expect( mailSubjects( after ).filter( ( subject ) => subject === stoppedMail ) ).toEqual(
 				mailSubjects( before ).filter( ( subject ) => subject === stoppedMail )
 			);
