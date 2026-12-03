@@ -26,6 +26,10 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 - Fixed the redirect after a cancelled, expired or failed first payment, it now shows the error on the membership page instead of using the `payment_form` action that MemberPress no longer has ([#69](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/69)).
 - Fixed the failed transaction emails being sent when a member cancels the first payment or lets it expire ([#70](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/70)).
 
+### Added
+
+- Added the admin email for a new subscription, as the gateways of MemberPress send it ([#72](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/72)).
+
 ## [4.11.2] - 2026-11-02
 
 ### Composer
