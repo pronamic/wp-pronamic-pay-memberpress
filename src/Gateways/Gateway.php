@@ -85,6 +85,36 @@ class Gateway extends MeprBaseRealGateway {
 			);
 		}
 
+		/**
+		 * Payment providers no longer offer these payment methods: Mollie
+		 * removed Bitcoin in 2019, Giropay was shut down in 2024 and Klarna
+		 * discontinued SOFORT as a payment method of its own, Mollie stopped
+		 * it on 30 September 2024. A direct debit mandate via SOFORT needs a
+		 * first payment with SOFORT.
+		 *
+		 * The gateways stay for existing installations, as MemberPress stores
+		 * the class name of the gateway in its settings. The name tells a site
+		 * owner who adds a payment method not to choose them, as MemberPress
+		 * does in the list of gateways with "PayPal Standard (Legacy)".
+		 *
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprGatewayFactory.php#L62-L63
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/helpers/MeprOptionsHelper.php#L205-L207
+		 */
+		$deprecated_payment_methods = [
+			PaymentMethods::BITCOIN,
+			PaymentMethods::DIRECT_DEBIT_SOFORT,
+			PaymentMethods::GIROPAY,
+			PaymentMethods::SOFORT,
+		];
+
+		if ( \in_array( $this->payment_method, $deprecated_payment_methods, true ) ) {
+			$this->name = sprintf(
+				/* translators: %s: gateway name, for example "Pronamic - Giropay" */
+				__( '%s (deprecated)', 'pronamic-pay-memberpress' ),
+				$this->name
+			);
+		}
+
 		// Set the default settings.
 		// @link https://gitlab.com/pronamic/memberpress/blob/1.2.4/app/lib/MeprBaseGateway.php#L72-73.
 		$this->set_defaults();
