@@ -104,4 +104,193 @@ class GatewayTest extends TestCase {
 		$this->assertSame( SubscriptionStatus::CANCELLED, \get_pronamic_subscription( $pronamic_subscription_id )->get_status() );
 		$this->assertSame( SubscriptionStatus::ACTIVE, \get_pronamic_subscription( $other_subscription_id )->get_status() );
 	}
+
+	/**
+	 * Create a stored MemberPress subscription.
+	 *
+	 * @param string $status MemberPress subscription status.
+	 * @return MeprSubscription
+	 */
+	private function create_memberpress_subscription( $status ) {
+		$product = new MeprProduct();
+
+		$product->post_title  = 'Membership';
+		$product->price       = 10.00;
+		$product->period      = 1;
+		$product->period_type = 'months';
+
+		$product->store();
+
+		$memberpress_subscription = new MeprSubscription();
+
+		$memberpress_subscription->user_id    = 1;
+		$memberpress_subscription->product_id = $product->ID;
+		$memberpress_subscription->price      = 10.00;
+		$memberpress_subscription->total      = 10.00;
+		$memberpress_subscription->status     = $status;
+
+		$memberpress_subscription->store();
+
+		return $memberpress_subscription;
+	}
+
+	/**
+	 * Create a stored Pronamic subscription for a MemberPress subscription.
+	 *
+	 * @param MeprSubscription $memberpress_subscription MemberPress subscription.
+	 * @param string           $status                   Pronamic subscription status.
+	 * @return int Pronamic subscription ID.
+	 */
+	private function create_pronamic_subscription( MeprSubscription $memberpress_subscription, $status ) {
+		$pronamic_subscription = new Subscription();
+
+		$pronamic_subscription->set_source( 'memberpress_subscription' );
+		$pronamic_subscription->set_source_id( (string) $memberpress_subscription->id );
+		$pronamic_subscription->set_status( $status );
+
+		$pronamic_subscription->save();
+
+		return (int) $pronamic_subscription->get_id();
+	}
+
+	/**
+	 * Test that pausing a subscription that is already paused fails.
+	 *
+	 * MemberPress shows the success message if the gateway does not throw an
+	 * exception.
+	 *
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprAccountCtrl.php#L724-L730
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprStripeGateway.php#L4189-L4191
+	 */
+	public function test_suspend_subscription_already_suspended() {
+		$memberpress_subscription = $this->create_memberpress_subscription( MeprSubscription::$suspended_str );
+
+		$this->create_pronamic_subscription( $memberpress_subscription, SubscriptionStatus::ON_HOLD );
+
+		$gateway = new Gateway();
+
+		$gateway->load( [] );
+
+		$this->expectException( MeprGatewayException::class );
+
+		$gateway->process_suspend_subscription( $memberpress_subscription->id );
+	}
+
+	/**
+	 * Test that resuming a subscription that is already active fails.
+	 *
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprAccountCtrl.php#L754-L760
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprStripeGateway.php#L4291-L4293
+	 */
+	public function test_resume_subscription_already_active() {
+		$memberpress_subscription = $this->create_memberpress_subscription( MeprSubscription::$active_str );
+
+		$this->create_pronamic_subscription( $memberpress_subscription, SubscriptionStatus::ACTIVE );
+
+		$gateway = new Gateway();
+
+		$gateway->load( [] );
+
+		$this->expectException( MeprGatewayException::class );
+
+		$gateway->process_resume_subscription( $memberpress_subscription->id );
+	}
+
+	/**
+	 * Test that cancelling a subscription that is already cancelled fails.
+	 *
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprAccountCtrl.php#L803-L809
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprStripeGateway.php#L4609-L4611
+	 */
+	public function test_cancel_subscription_already_cancelled() {
+		$memberpress_subscription = $this->create_memberpress_subscription( MeprSubscription::$cancelled_str );
+
+		$this->create_pronamic_subscription( $memberpress_subscription, SubscriptionStatus::CANCELLED );
+
+		$gateway = new Gateway();
+
+		$gateway->load( [] );
+
+		$this->expectException( MeprGatewayException::class );
+
+		$gateway->process_cancel_subscription( $memberpress_subscription->id );
+	}
+
+	/**
+	 * Test that a paused subscription can be cancelled, other than with the
+	 * Stripe gateway of MemberPress.
+	 *
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprStripeGateway.php#L4609-L4611
+	 */
+	public function test_cancel_subscription_suspended() {
+		$memberpress_subscription = $this->create_memberpress_subscription( MeprSubscription::$suspended_str );
+
+		$pronamic_subscription_id = $this->create_pronamic_subscription( $memberpress_subscription, SubscriptionStatus::ON_HOLD );
+
+		$gateway = new Gateway();
+
+		$gateway->load( [] );
+
+		$gateway->process_cancel_subscription( $memberpress_subscription->id );
+
+		$this->assertSame( MeprSubscription::$cancelled_str, ( new MeprSubscription( $memberpress_subscription->id ) )->status );
+		$this->assertSame( SubscriptionStatus::CANCELLED, \get_pronamic_subscription( $pronamic_subscription_id )->get_status() );
+	}
+
+	/**
+	 * Test that pausing a subscription without a Pronamic subscription fails
+	 * and leaves the MemberPress subscription active.
+	 */
+	public function test_suspend_subscription_without_pronamic_subscription() {
+		$memberpress_subscription = $this->create_memberpress_subscription( MeprSubscription::$active_str );
+
+		$gateway = new Gateway();
+
+		$gateway->load( [] );
+
+		try {
+			$gateway->process_suspend_subscription( $memberpress_subscription->id );
+
+			$this->fail( 'Pausing a subscription without a Pronamic subscription did not fail.' );
+		} catch ( MeprGatewayException ) {
+			$this->assertSame( MeprSubscription::$active_str, ( new MeprSubscription( $memberpress_subscription->id ) )->status );
+		}
+	}
+
+	/**
+	 * Test that resuming a subscription without a Pronamic subscription fails
+	 * and leaves the MemberPress subscription paused, as no payment would
+	 * follow.
+	 */
+	public function test_resume_subscription_without_pronamic_subscription() {
+		$memberpress_subscription = $this->create_memberpress_subscription( MeprSubscription::$suspended_str );
+
+		$gateway = new Gateway();
+
+		$gateway->load( [] );
+
+		try {
+			$gateway->process_resume_subscription( $memberpress_subscription->id );
+
+			$this->fail( 'Resuming a subscription without a Pronamic subscription did not fail.' );
+		} catch ( MeprGatewayException ) {
+			$this->assertSame( MeprSubscription::$suspended_str, ( new MeprSubscription( $memberpress_subscription->id ) )->status );
+		}
+	}
+
+	/**
+	 * Test that cancelling a subscription without a Pronamic subscription
+	 * cancels the MemberPress subscription.
+	 */
+	public function test_cancel_subscription_without_pronamic_subscription() {
+		$memberpress_subscription = $this->create_memberpress_subscription( MeprSubscription::$active_str );
+
+		$gateway = new Gateway();
+
+		$gateway->load( [] );
+
+		$gateway->process_cancel_subscription( $memberpress_subscription->id );
+
+		$this->assertSame( MeprSubscription::$cancelled_str, ( new MeprSubscription( $memberpress_subscription->id ) )->status );
+	}
 }

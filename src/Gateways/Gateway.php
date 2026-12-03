@@ -459,6 +459,7 @@ class Gateway extends MeprBaseRealGateway {
 	 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/gateways/MeprStripeGateway.php#L1429-L1459
 	 * @param int $subscription_id Subscription id.
 	 * @return void
+	 * @throws MeprGatewayException Throws MemberPress gateway exception when the subscription is already paused or has no Pronamic subscription.
 	 */
 	public function process_suspend_subscription( $subscription_id ) {
 		$memberpress_subscription = MemberPress::get_subscription_by_id( $subscription_id );
@@ -468,18 +469,30 @@ class Gateway extends MeprBaseRealGateway {
 		}
 
 		/**
-		 * If the MemberPress subscription is already suspended we bail out.
+		 * MemberPress shows the success message if the gateway does not
+		 * throw an exception, the gateways of MemberPress throw one if the
+		 * subscription is already paused.
+		 *
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprAccountCtrl.php#L724-L730
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprStripeGateway.php#L4189-L4191
 		 */
 		if ( MeprSubscription::$suspended_str === $memberpress_subscription->status ) {
-			return;
+			throw new MeprGatewayException( \esc_html__( 'This subscription has already been paused.', 'pronamic-pay-memberpress' ) );
 		}
 
 		$pronamic_subscriptions = \get_pronamic_subscriptions_by_source( 'memberpress_subscription', $memberpress_subscription->id );
 
 		$pronamic_subscription = \reset( $pronamic_subscriptions );
 
+		/**
+		 * Without a Pronamic subscription there is nothing to pause or to
+		 * resume later. The gateways of MemberPress fail as well if the
+		 * payment provider can not pause the subscription.
+		 *
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprPayPalStandardGateway.php#L1496-L1498
+		 */
 		if ( false === $pronamic_subscription ) {
-			return;
+			throw new MeprGatewayException( \esc_html__( 'Unable to pause subscription because Pronamic Pay subscription does not exist.', 'pronamic-pay-memberpress' ) );
 		}
 
 		$memberpress_subscription->status = MeprSubscription::$suspended_str;
@@ -522,6 +535,7 @@ class Gateway extends MeprBaseRealGateway {
 	 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/gateways/MeprStripeGateway.php#L1489-L1550
 	 * @param int $subscription_id Subscription id.
 	 * @return void
+	 * @throws MeprGatewayException Throws MemberPress gateway exception when the subscription is already active or has no Pronamic subscription.
 	 */
 	public function process_resume_subscription( $subscription_id ) {
 		$memberpress_subscription = MemberPress::get_subscription_by_id( $subscription_id );
@@ -531,18 +545,22 @@ class Gateway extends MeprBaseRealGateway {
 		}
 
 		/**
-		 * If the MemberPress subscription is already active we bail out.
+		 * As the gateways of MemberPress, see the pause above.
+		 *
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprAccountCtrl.php#L754-L760
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprStripeGateway.php#L4291-L4293
 		 */
 		if ( MeprSubscription::$active_str === $memberpress_subscription->status ) {
-			return;
+			throw new MeprGatewayException( \esc_html__( 'This subscription has already been resumed.', 'pronamic-pay-memberpress' ) );
 		}
 
 		$pronamic_subscriptions = \get_pronamic_subscriptions_by_source( 'memberpress_subscription', $memberpress_subscription->id );
 
 		$pronamic_subscription = \reset( $pronamic_subscriptions );
 
+		// Without a Pronamic subscription no payment would follow, see the pause above.
 		if ( false === $pronamic_subscription ) {
-			return;
+			throw new MeprGatewayException( \esc_html__( 'Unable to resume subscription because Pronamic Pay subscription does not exist.', 'pronamic-pay-memberpress' ) );
 		}
 
 		/**
@@ -607,6 +625,7 @@ class Gateway extends MeprBaseRealGateway {
 	 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/gateways/MeprStripeGateway.php#L1687-L1715
 	 * @param int $subscription_id Subscription id.
 	 * @return void
+	 * @throws MeprGatewayException Throws MemberPress gateway exception when the subscription is already cancelled.
 	 */
 	public function process_cancel_subscription( $subscription_id ) {
 		$memberpress_subscription = MemberPress::get_subscription_by_id( $subscription_id );
@@ -616,17 +635,32 @@ class Gateway extends MeprBaseRealGateway {
 		}
 
 		/**
-		 * If the MemberPress subscription is already cancelled we bail out.
+		 * As the gateways of MemberPress, see the pause above. A paused
+		 * subscription can be cancelled, other than with the Stripe gateway.
+		 * The upgrade and downgrade of MemberPress skip a subscription that
+		 * is already cancelled.
+		 *
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprAccountCtrl.php#L803-L809
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprStripeGateway.php#L4609-L4611
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/models/MeprSubscription.php#L2140-L2142
 		 */
 		if ( MeprSubscription::$cancelled_str === $memberpress_subscription->status ) {
-			return;
+			throw new MeprGatewayException( \esc_html__( 'This subscription has already been cancelled.', 'pronamic-pay-memberpress' ) );
 		}
 
 		$pronamic_subscriptions = \get_pronamic_subscriptions_by_source( 'memberpress_subscription', $memberpress_subscription->id );
 
 		$pronamic_subscription = \reset( $pronamic_subscriptions );
 
+		/**
+		 * Without a Pronamic subscription there are no payments to stop, the
+		 * MemberPress subscription is cancelled as with the offline gateway.
+		 *
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprArtificialGateway.php#L525-L562
+		 */
 		if ( false === $pronamic_subscription ) {
+			$this->record_cancel_subscription( $memberpress_subscription );
+
 			return;
 		}
 
