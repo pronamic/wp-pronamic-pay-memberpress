@@ -680,6 +680,25 @@ class Extension extends AbstractPluginIntegration {
 			case PaymentStatus::FAILURE:
 			case PaymentStatus::CANCELLED:
 			case PaymentStatus::EXPIRED:
+				/**
+				 * A refunded transaction was paid by another payment of the
+				 * transaction, MemberPress processes the payment form again
+				 * while the transaction is pending. The gateways of
+				 * MemberPress look up the transaction of a failed payment by
+				 * the ID of that payment in the transaction number, which is
+				 * the ID of the paid payment once the transaction is paid.
+				 * A payment that was not paid does not change the paid, and
+				 * later refunded, transaction there.
+				 *
+				 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/121
+				 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L512-L521
+				 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprStripeGateway.php#L3310-L3318
+				 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprPayPalStandardGateway.php#L483-L490
+				 */
+				if ( MeprTransaction::$refunded_str === $memberpress_transaction->status ) {
+					break;
+				}
+
 				$memberpress_transaction->txn_type = MeprTransaction::$payment_str;
 				$memberpress_transaction->status   = MeprTransaction::$failed_str;
 
