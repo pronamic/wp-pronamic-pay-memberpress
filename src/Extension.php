@@ -89,6 +89,7 @@ class Extension extends AbstractPluginIntegration {
 
 		\add_action( 'pronamic_payment_status_update', $this->maybe_update_memberpress_subscription_gateway( ... ), 10, 1 );
 		\add_action( 'pronamic_pay_new_payment', $this->maybe_create_memberpress_transaction( ... ), 10, 1 );
+		\add_action( 'pronamic_pay_new_payment', $this->maybe_store_chosen_payment_method( ... ), 10, 1 );
 		\add_action( 'pronamic_pay_update_payment', $this->maybe_record_memberpress_transaction_refund( ... ), 10, 1 );
 
 		\add_action( 'pronamic_subscription_status_update_memberpress_subscription', $this->subscription_status_update( ... ), 10, 1 );
@@ -224,6 +225,32 @@ class Extension extends AbstractPluginIntegration {
 	}
 
 	/**
+	 * Store the payment method that the member chose on the mandate page.
+	 *
+	 * The gateway can replace the payment method of the payment with the
+	 * method that the payment provider reports, Mollie reports `ideal` for
+	 * `direct_debit_ideal` and `card` for `credit_card`. The MemberPress
+	 * gateway follows the payment method that the member chose.
+	 *
+	 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/84
+	 * @param Payment $payment Payment.
+	 * @return void
+	 */
+	public function maybe_store_chosen_payment_method( Payment $payment ) {
+		if ( 'subscription_payment_method_change' !== $payment->get_source() ) {
+			return;
+		}
+
+		$payment_method = $payment->get_payment_method();
+
+		if ( null === $payment_method ) {
+			return;
+		}
+
+		\update_post_meta( (int) $payment->get_id(), '_pronamic_payment_memberpress_payment_method', $payment_method );
+	}
+
+	/**
 	 * Maybe update MemberPress subscription gateway for the Pronamic payment.
 	 *
 	 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/models/MeprSubscription.php
@@ -265,6 +292,8 @@ class Extension extends AbstractPluginIntegration {
 			 */
 			$memberpress_gateways = MeprOptions::fetch()->payment_methods();
 
+			$payment_method = $payment->get_meta( 'memberpress_payment_method' ) ?? $payment->get_payment_method();
+
 			foreach ( $memberpress_gateways as $memberpress_gateway ) {
 				if ( ! $memberpress_gateway instanceof Gateway ) {
 					continue;
@@ -274,7 +303,7 @@ class Extension extends AbstractPluginIntegration {
 					$memberpress_subscription->gateway = $memberpress_gateway->id;
 				}
 
-				if ( $payment->get_payment_method() === $memberpress_gateway->get_payment_method() ) {
+				if ( $payment_method === $memberpress_gateway->get_payment_method() ) {
 					$memberpress_subscription->gateway = $memberpress_gateway->id;
 
 					break;
