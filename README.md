@@ -59,7 +59,7 @@ Each payment method is a separate gateway in **MemberPress → Settings → Paym
 
 **Deprecated payment methods.** Payment providers no longer offer Bitcoin (`MeprBitcoinGateway`), Direct Debit via SOFORT (`MeprDirectDebitSofortGateway`), Giropay (`MeprGiropayGateway`) and SOFORT Banking (`MeprSofortGateway`). Their gateways still exist for existing installations and are marked as deprecated in the MemberPress settings. Don't add them to a new installation.
 
-**Recurring memberships** are offered for a payment method only when your payment provider supports recurring payments for it. The add-on asks Pronamic Pay for these capabilities at runtime. If the method doesn't support recurring payments, MemberPress only offers it for one-time memberships, and the pause, resume and trial features are switched off. Recurring payments are [currently supported with Mollie](https://www.pronamicpay.com/connections/mollie-memberpress/).
+**Recurring memberships** are offered for a payment method only when your payment provider supports recurring payments for it. The add-on asks Pronamic Pay for these capabilities at runtime. If the method doesn't support recurring payments, the add-on leaves it out of the payment methods of a recurring membership, so it is only offered for one-time memberships, and the pause, resume and trial features are switched off. Recurring payments are [currently supported with Mollie](https://www.pronamicpay.com/connections/mollie-memberpress/).
 
 ## Supported payment providers
 
