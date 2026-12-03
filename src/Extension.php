@@ -433,6 +433,19 @@ class Extension extends AbstractPluginIntegration {
 
 		$memberpress_transaction = new MeprTransaction();
 
+		/**
+		 * The status follows the `mollie_sequence_type` meta. The meta has the
+		 * name of Mollie, but Pronamic Pay core sets it to `recurring`, for
+		 * every gateway, on a payment that it collects without the member: a
+		 * follow-up payment and a payment that an administrator starts for a
+		 * period. The member keeps access while such a payment is in progress.
+		 * A payment that the member starts on the renewal page does not have
+		 * the meta, its transaction is pending until the member has paid.
+		 *
+		 * @link https://github.com/pronamic/wp-pay-core/blob/v4.37.0/src/Subscriptions/SubscriptionsFollowUpPaymentsController.php#L331
+		 * @link https://github.com/pronamic/wp-pay-core/blob/v4.37.0/src/Admin/AdminSubscriptionPostType.php#L199
+		 * @link https://github.com/pronamic/wp-pay-core/blob/v4.37.0/src/Subscriptions/SubscriptionsModule.php#L391-L432
+		 */
 		$memberpress_transaction->user_id         = $memberpress_subscription->user_id;
 		$memberpress_transaction->product_id      = $memberpress_subscription->product_id;
 		$memberpress_transaction->txn_type        = MeprTransaction::$subscription_confirmation_str;
