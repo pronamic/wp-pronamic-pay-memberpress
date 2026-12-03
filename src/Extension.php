@@ -438,11 +438,13 @@ class Extension extends AbstractPluginIntegration {
 			$memberpress_gateway->downgraded_sub( $memberpress_item, $event_txn );
 		} else {
 			/**
-			 * New subscription.
+			 * New subscription, with the new subscription notices for a
+			 * subscription as in the gateways of MemberPress.
 			 *
-			 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/lib/MeprBaseGateway.php#L624-L634
+			 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L1075-L1086
+			 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseRealGateway.php#L258-L264
 			 */
-			$memberpress_gateway->new_sub( $memberpress_item );
+			$memberpress_gateway->new_sub( $memberpress_item, $memberpress_item instanceof MeprSubscription );
 		}
 	}
 
