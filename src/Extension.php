@@ -547,6 +547,18 @@ class Extension extends AbstractPluginIntegration {
 
 				$memberpress_transaction->store();
 
+				/**
+				 * A first payment that is cancelled or expired was not
+				 * completed by the customer, as when returning from PayPal
+				 * without paying. The gateways of MemberPress do not send
+				 * failed transaction notices in that case.
+				 *
+				 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprPayPalStandardGateway.php#L1753-L1780
+				 */
+				if ( ! $is_follow_up_payment && PaymentStatus::FAILURE !== $payment->get_status() ) {
+					break;
+				}
+
 				if ( $memberpress_subscription instanceof MeprSubscription ) {
 					$memberpress_subscription->expire_txns();
 
