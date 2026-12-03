@@ -308,17 +308,6 @@ class Gateway extends MeprBaseRealGateway {
 			throw new \Exception( \esc_html__( 'This gateway only supports one time payments.', 'pronamic-pay-memberpress' ) );
 		}
 
-		/**
-		 * Get invoice to get updated transaction total for trial.
-		 *
-		 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/13
-		 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/17
-		 * @link https://github.com/pronamic/memberpress/blob/v1.11.6/app/helpers/MeprTransactionsHelper.php#L252-L254
-		 */
-		MeprTransactionsHelper::get_invoice( $transaction );
-
-		$transaction->store();
-
 		// Create Pronamic payment.
 		$payment = Pronamic::get_payment( $transaction );
 
@@ -480,18 +469,23 @@ class Gateway extends MeprBaseRealGateway {
 		 */
 		if ( false !== $subscription ) {
 			/**
-			 * The MemberPress transaction does not contain the
-			 * prorated or trial amount and trial expiry date.
+			 * The first payment of a subscription with a trial is the
+			 * trial. MemberPress stores the amount, the tax and the total
+			 * of the first period on the transaction when the signup form
+			 * is submitted, the gateway only sets the expiry of the trial.
 			 *
-			 * We stole this code from the `MeprArtificialGateway` also
-			 * known as the 'Offline Payment' gateway.
+			 * A trial of 0 days, which a coupon can create, is not a trial
+			 * for the checkout of MemberPress: the transaction keeps the
+			 * regular amount and the expiry of the regular period.
 			 *
-			 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/gateways/MeprArtificialGateway.php#L217-L219
-			 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/lib/MeprBaseGateway.php#L306-L311
+			 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/controllers/MeprCheckoutCtrl.php#L819-L825
+			 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/gateways/MeprStripeGateway.php#L3846-L3852
+			 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseRealGateway.php#L66-L76
+			 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/13
+			 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/17
+			 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/100
 			 */
-			if ( $subscription->trial ) {
-				$transaction->set_subtotal( MeprUtils::format_float( $subscription->trial_amount ) );
-
+			if ( $subscription->trial && $subscription->trial_days > 0 ) {
 				$transaction->expires_at = MeprUtils::ts_to_mysql_date( \time() + MeprUtils::days( $subscription->trial_days ), 'Y-m-d 23:59:59' );
 
 				$transaction->store();
