@@ -36,6 +36,7 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 - Fixed the MemberPress subscription staying enabled when the Pronamic Pay subscription is cancelled, such as by the member on the cancel page of Pronamic Pay or by an administrator. The MemberPress subscription is now cancelled as well, with the cancellation notices of MemberPress ([#91](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/91)).
 - Fixed the limit reached actions of MemberPress, with the `mepr_limit_payment_cycles_reached` action, running a second time when the Pronamic Pay subscription completes after the last payment cycle. They now run once, when MemberPress cancels the subscription at the limit of payment cycles ([#92](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/92)).
 - Fixed the "Update" link on the account page being shown for a subscription without a Pronamic Pay subscription, where the page could only tell that the payment method can not be updated. The link is now hidden, as MemberPress allows a gateway to do ([#102](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/102)).
+- Fixed the generic "Pronamic" gateway, without a fixed payment method, not having the subscription capabilities of MemberPress, so members could not pause and resume a subscription that was started with it. The gateway now has these capabilities when the Pronamic Pay gateway supports recurring payments ([#94](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/94)).
 
 ### Added
 

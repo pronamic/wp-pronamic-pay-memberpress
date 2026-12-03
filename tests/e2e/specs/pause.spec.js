@@ -109,11 +109,7 @@ async function resume( page, testInfo, member, step ) {
 	return state;
 }
 
-/*
- * The generic gateway, without a payment method, has no subscription
- * capabilities in MemberPress, so it does not offer a pause either.
- */
-for ( const gateway of [ 'ideal' ] ) {
+for ( const gateway of [ 'generic', 'ideal' ] ) {
 	test.describe( `Pause and resume, payment method ${ gateway }`, () => {
 		test( 'resumed within the paid period, the next payment date stays', async ( {
 			page,

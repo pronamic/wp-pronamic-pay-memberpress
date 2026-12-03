@@ -14,6 +14,11 @@ use MeprGatewayException;
 use MeprProduct;
 use MeprSubscription;
 use MeprTransaction;
+use Pronamic\WordPress\Pay\AbstractGatewayIntegration;
+use Pronamic\WordPress\Pay\Core\Gateway as PronamicGateway;
+use Pronamic\WordPress\Pay\Core\PaymentMethod;
+use Pronamic\WordPress\Pay\Core\PaymentMethods;
+use Pronamic\WordPress\Pay\GatewayIntegrations;
 use Pronamic\WordPress\Pay\Subscriptions\Subscription;
 use Pronamic\WordPress\Pay\Subscriptions\SubscriptionStatus;
 use Yoast\PHPUnitPolyfills\TestCases\TestCase;
@@ -22,6 +27,180 @@ use Yoast\PHPUnitPolyfills\TestCases\TestCase;
  * Gateway test
  */
 class GatewayTest extends TestCase {
+	/**
+	 * Gateway integrations of Pronamic Pay before the test.
+	 *
+	 * @var GatewayIntegrations
+	 */
+	private $gateway_integrations;
+
+	/**
+	 * Set up.
+	 */
+	protected function set_up() {
+		parent::set_up();
+
+		$this->gateway_integrations = \pronamic_pay_plugin()->gateway_integrations;
+	}
+
+	/**
+	 * Tear down.
+	 */
+	protected function tear_down() {
+		\pronamic_pay_plugin()->gateway_integrations = $this->gateway_integrations;
+
+		parent::tear_down();
+	}
+
+	/**
+	 * Create a Pronamic Pay gateway configuration.
+	 *
+	 * The gateway integration is replaced by one for the test, as the tests
+	 * of the Pronamic Pay core library do. Its gateway has a payment method
+	 * with support for recurring payments (credit card) and one without
+	 * (bank transfer), as the gateway of Mollie has.
+	 *
+	 * The configuration is not published, as Pronamic Pay makes the first
+	 * published configuration the default configuration, also for the tests
+	 * that follow.
+	 *
+	 * @link https://github.com/pronamic/wp-pay-core/blob/v4.37.0/tests/src/Subscriptions/SubscriptionsFollowUpPaymentsControllerTest.php#L22-L104
+	 * @param string[] $supports Features that the gateway supports.
+	 * @return int Gateway configuration post ID.
+	 */
+	private function create_gateway_configuration( array $supports ) {
+		$integration = new class(
+			[
+				'id'       => 'test',
+				'supports' => $supports,
+			]
+		) extends AbstractGatewayIntegration {
+			/**
+			 * Get gateway.
+			 *
+			 * @param int $post_id Post ID.
+			 * @return PronamicGateway
+			 */
+			public function get_gateway( $post_id ) {
+				return new class( $this->supports ) extends PronamicGateway {
+					/**
+					 * Construct the gateway.
+					 *
+					 * @param string[] $supports Features that the gateway supports.
+					 */
+					public function __construct( array $supports ) {
+						parent::__construct();
+
+						$this->supports = $supports;
+
+						$credit_card = new PaymentMethod( PaymentMethods::CREDIT_CARD );
+
+						$credit_card->add_support( 'recurring' );
+
+						$this->register_payment_method( $credit_card );
+
+						$this->register_payment_method( new PaymentMethod( PaymentMethods::BANK_TRANSFER ) );
+					}
+				};
+			}
+		};
+
+		\pronamic_pay_plugin()->gateway_integrations = new GatewayIntegrations( [ $integration ] );
+
+		return \wp_insert_post(
+			[
+				'post_type'  => 'pronamic_gateway',
+				'meta_input' => [
+					'_pronamic_gateway_id' => 'test',
+				],
+			]
+		);
+	}
+
+	/**
+	 * Test that the generic gateway, without a payment method, has the
+	 * subscription capabilities when the Pronamic Pay gateway supports
+	 * recurring payments.
+	 *
+	 * MemberPress only offers "Pause" and "Resume" for a gateway with the
+	 * `suspend-subscriptions` capability, and it starts a separate payment for
+	 * a paid trial for a gateway without the `subscription-trial-payment`
+	 * capability.
+	 *
+	 * @link https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/94
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L692-L697
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L555-L565
+	 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/models/MeprSubscription.php#L2473-L2502
+	 */
+	public function test_capabilities_generic_gateway_with_recurring_support() {
+		$gateway = new Gateway();
+
+		$gateway->load( [ 'config_id' => $this->create_gateway_configuration( [ 'recurring' ] ) ] );
+
+		$this->assertTrue( $gateway->can( 'process-payments' ) );
+		$this->assertTrue( $gateway->can( 'cancel-subscriptions' ) );
+		$this->assertTrue( $gateway->can( 'create-subscriptions' ) );
+		$this->assertTrue( $gateway->can( 'update-subscriptions' ) );
+		$this->assertTrue( $gateway->can( 'suspend-subscriptions' ) );
+		$this->assertTrue( $gateway->can( 'resume-subscriptions' ) );
+		$this->assertTrue( $gateway->can( 'subscription-trial-payment' ) );
+	}
+
+	/**
+	 * Test that the generic gateway does not have the subscription
+	 * capabilities when the Pronamic Pay gateway does not support recurring
+	 * payments.
+	 */
+	public function test_capabilities_generic_gateway_without_recurring_support() {
+		$gateway = new Gateway();
+
+		$gateway->load( [ 'config_id' => $this->create_gateway_configuration( [] ) ] );
+
+		$this->assertTrue( $gateway->can( 'process-payments' ) );
+		$this->assertTrue( $gateway->can( 'cancel-subscriptions' ) );
+		$this->assertFalse( $gateway->can( 'create-subscriptions' ) );
+		$this->assertFalse( $gateway->can( 'update-subscriptions' ) );
+		$this->assertFalse( $gateway->can( 'suspend-subscriptions' ) );
+		$this->assertFalse( $gateway->can( 'resume-subscriptions' ) );
+		$this->assertFalse( $gateway->can( 'subscription-trial-payment' ) );
+	}
+
+	/**
+	 * Test that a gateway with a payment method has the subscription
+	 * capabilities when the payment method supports recurring payments.
+	 */
+	public function test_capabilities_payment_method_with_recurring_support() {
+		$gateway = new CreditCardGateway();
+
+		$gateway->load( [ 'config_id' => $this->create_gateway_configuration( [ 'recurring' ] ) ] );
+
+		$this->assertTrue( $gateway->can( 'create-subscriptions' ) );
+		$this->assertTrue( $gateway->can( 'update-subscriptions' ) );
+		$this->assertTrue( $gateway->can( 'suspend-subscriptions' ) );
+		$this->assertTrue( $gateway->can( 'resume-subscriptions' ) );
+		$this->assertTrue( $gateway->can( 'subscription-trial-payment' ) );
+	}
+
+	/**
+	 * Test that a gateway with a payment method without support for recurring
+	 * payments does not have the subscription capabilities, also when the
+	 * Pronamic Pay gateway supports recurring payments for other payment
+	 * methods.
+	 */
+	public function test_capabilities_payment_method_without_recurring_support() {
+		$gateway = new BankTransferGateway();
+
+		$gateway->load( [ 'config_id' => $this->create_gateway_configuration( [ 'recurring' ] ) ] );
+
+		$this->assertTrue( $gateway->can( 'process-payments' ) );
+		$this->assertTrue( $gateway->can( 'cancel-subscriptions' ) );
+		$this->assertFalse( $gateway->can( 'create-subscriptions' ) );
+		$this->assertFalse( $gateway->can( 'update-subscriptions' ) );
+		$this->assertFalse( $gateway->can( 'suspend-subscriptions' ) );
+		$this->assertFalse( $gateway->can( 'resume-subscriptions' ) );
+		$this->assertFalse( $gateway->can( 'subscription-trial-payment' ) );
+	}
+
 	/**
 	 * Test that a payment without a gateway configuration fails.
 	 *

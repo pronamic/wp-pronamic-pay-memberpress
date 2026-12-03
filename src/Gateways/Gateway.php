@@ -149,9 +149,28 @@ class Gateway extends MeprBaseRealGateway {
 			'cancel-subscriptions',
 		];
 
-		$payment_method = $gateway->get_payment_method( (string) $this->payment_method );
+		/**
+		 * The generic gateway has no payment method, the member chooses one
+		 * at the payment provider. It follows the Pronamic Pay gateway, as
+		 * the check for a recurring product in `process_payment()` does.
+		 *
+		 * MemberPress only offers "Pause" and "Resume" for a gateway with the
+		 * `suspend-subscriptions` capability, and it starts a separate payment
+		 * for a paid trial for a gateway without the
+		 * `subscription-trial-payment` capability.
+		 *
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L692-L697
+		 * @link https://github.com/pronamic/memberpress/blob/v1.14.4/app/lib/MeprBaseGateway.php#L555-L565
+		 */
+		$supports_recurring = $gateway->supports( 'recurring' );
 
-		if ( null !== $payment_method && $payment_method->supports( 'recurring' ) ) {
+		if ( null !== $this->payment_method ) {
+			$payment_method = $gateway->get_payment_method( $this->payment_method );
+
+			$supports_recurring = null !== $payment_method && $payment_method->supports( 'recurring' );
+		}
+
+		if ( $supports_recurring ) {
 			$capabilities = \array_merge(
 				$capabilities,
 				[
