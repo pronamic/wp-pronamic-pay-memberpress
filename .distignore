@@ -2,6 +2,8 @@
 
 .DS_Store
 
+.claude/
+
 .editorconfig
 
 .git/
@@ -16,6 +18,7 @@
 .wp-env.json
 .wp-env.override.json
 
+phpcs.xml
 phpcs.xml.dist
 
 phpmd.xml.dist
