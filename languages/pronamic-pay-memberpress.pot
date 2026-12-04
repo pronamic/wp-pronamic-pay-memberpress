@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-02T14:00:53+00:00\n"
+"POT-Creation-Date: 2026-12-04T08:37:19+00:00\n"
 "Project-Id-Version: Pronamic Pay MemberPress Add-On 4.11.2\n"
 "Report-Msgid-Bugs-To: https://github.com/pronamic/wp-pronamic-pay-memberpress/issues\n"
 "X-Domain: pronamic-pay-memberpress\n"
@@ -31,7 +31,7 @@ msgstr ""
 
 #. Author of the plugin
 #: pronamic-pay-memberpress.php:11
-#: src/Gateways/Gateway.php:81
+#: src/Gateways/Gateway.php:79
 msgid "Pronamic"
 msgstr ""
 
@@ -40,143 +40,177 @@ msgstr ""
 msgid "https://www.pronamic.eu/"
 msgstr ""
 
-#: src/Admin/AdminSubscriptions.php:57
+#: src/Admin/AdminSubscriptions.php:56
 #: views/subscription-form.php:55
 msgid "Pronamic Subscription"
 msgstr ""
 
-#: src/Admin/AdminTransactions.php:80
+#: src/Admin/AdminTransactions.php:79
 #: views/transaction-form.php:55
 msgid "Pronamic Payment"
 msgstr ""
 
-#: src/Extension.php:176
+#: src/Extension.php:218
 msgid "Payment failed. Please try again."
 msgstr ""
 
 #. translators: %s: MemberPress
-#: src/Extension.php:643
+#: src/Extension.php:962
 #, php-format
 msgid "%s subscription deleted."
 msgstr ""
 
-#: src/Extension.php:644
-#: src/Extension.php:750
-#: src/Extension.php:778
-#: src/Gateways/Gateway.php:483
-#: src/Gateways/Gateway.php:551
-#: src/Gateways/Gateway.php:605
+#: src/Extension.php:963
+#: src/Extension.php:1069
+#: src/Extension.php:1097
+#: src/Gateways/Gateway.php:599
+#: src/Gateways/Gateway.php:677
+#: src/Gateways/Gateway.php:769
 msgid "MemberPress"
 msgstr ""
 
 #. translators: %s: payment source id
-#: src/Extension.php:763
+#: src/Extension.php:1082
 #, php-format
 msgid "Transaction %s"
 msgstr ""
 
 #. translators: %s: subscription source
-#: src/Extension.php:790
+#: src/Extension.php:1109
 #, php-format
 msgid "Subscription %s"
 msgstr ""
 
-#: src/Extension.php:805
+#: src/Extension.php:1124
 msgid "MemberPress Transaction"
 msgstr ""
 
-#: src/Extension.php:817
+#: src/Extension.php:1136
 msgid "MemberPress Subscription"
 msgstr ""
 
 #. translators: %s: payment method name
-#: src/Gateways/Gateway.php:86
+#: src/Gateways/Gateway.php:84
 #, php-format
 msgid "Pronamic - %s"
 msgstr ""
 
-#: src/Gateways/Gateway.php:246
+#. translators: %s: gateway name, for example "Pronamic - Giropay"
+#: src/Gateways/Gateway.php:114
+#, php-format
+msgid "%s (deprecated)"
+msgstr ""
+
+#: src/Gateways/Gateway.php:308
 msgid "This gateway only supports one time payments."
 msgstr ""
 
-#: src/Gateways/Gateway.php:326
+#: src/Gateways/Gateway.php:404
 msgid "Unable to process refund because payment does not exist."
 msgstr ""
 
+#: src/Gateways/Gateway.php:552
+msgid "This subscription has already been paused."
+msgstr ""
+
+#: src/Gateways/Gateway.php:567
+msgid "Unable to pause subscription because Pronamic Pay subscription does not exist."
+msgstr ""
+
+#: src/Gateways/Gateway.php:586
+msgid "Unable to pause subscription because the automatic payments have ended."
+msgstr ""
+
 #. translators: %s: extension name
-#: src/Gateways/Gateway.php:482
+#: src/Gateways/Gateway.php:598
 #, php-format
 msgid "%s subscription on hold."
 msgstr ""
 
+#: src/Gateways/Gateway.php:642
+msgid "This subscription has already been resumed."
+msgstr ""
+
+#: src/Gateways/Gateway.php:651
+msgid "Unable to resume subscription because Pronamic Pay subscription does not exist."
+msgstr ""
+
+#: src/Gateways/Gateway.php:664
+msgid "Unable to resume subscription because the automatic payments have ended."
+msgstr ""
+
 #. translators: %s: extension name
-#: src/Gateways/Gateway.php:550
+#: src/Gateways/Gateway.php:676
 #, php-format
 msgid "%s subscription reactivated."
 msgstr ""
 
+#: src/Gateways/Gateway.php:746
+msgid "This subscription has already been cancelled."
+msgstr ""
+
 #. translators: %s: extension name
-#: src/Gateways/Gateway.php:604
+#: src/Gateways/Gateway.php:768
 #, php-format
 msgid "%s subscription cancelled."
 msgstr ""
 
-#: src/Gateways/Gateway.php:702
+#: src/Gateways/Gateway.php:908
 msgid "For admins only: check payment method settings in MemberPress."
 msgstr ""
 
-#: src/Gateways/Gateway.php:750
+#: src/Gateways/Gateway.php:957
 msgid "Pay"
 msgstr ""
 
-#: src/Gateways/Gateway.php:756
+#: src/Gateways/Gateway.php:963
 msgid "JavaScript is disabled in your browser. You will not be able to complete your purchase until you either enable JavaScript in your browser, or switch to a browser that supports it."
 msgstr ""
 
-#: src/Gateways/Gateway.php:819
+#: src/Gateways/Gateway.php:1026
 msgid "For admins only: an error occurred while retrieving fields for the selected payment method. Please check payment method settings."
 msgstr ""
 
-#: src/Gateways/Gateway.php:865
+#: src/Gateways/Gateway.php:1072
 msgid "Configuration"
 msgstr ""
 
-#: src/Gateways/Gateway.php:896
+#: src/Gateways/Gateway.php:1103
 msgid "Minimum Amount"
 msgstr ""
 
-#: src/Gateways/Gateway.php:904
+#: src/Gateways/Gateway.php:1111
 msgid "Description"
 msgstr ""
 
-#: src/Gateways/Gateway.php:942
+#: src/Gateways/Gateway.php:1149
 msgid "Minimum Amount must be a valid number."
 msgstr ""
 
-#: src/Gateways/Gateway.php:946
+#: src/Gateways/Gateway.php:1153
 msgid "Minimum Amount must be greater than or equal to zero."
 msgstr ""
 
-#: src/Gateways/Gateway.php:994
+#: src/Gateways/Gateway.php:1226
 msgid "The payment method for this subscription can not be updated manually."
 msgstr ""
 
 #. translators: %s: mandate selection URL anchor
-#: src/Gateways/Gateway.php:1010
+#: src/Gateways/Gateway.php:1242
 #, php-format
 msgid "To update the payment method for this subscription, please visit the %s page."
 msgstr ""
 
-#: src/Gateways/Gateway.php:1014
-#: src/Gateways/Gateway.php:1015
+#: src/Gateways/Gateway.php:1246
+#: src/Gateways/Gateway.php:1247
 msgid "payment method update"
 msgstr ""
 
-#: src/Gateways/Gateway.php:1023
+#: src/Gateways/Gateway.php:1255
 msgid "Update payment method"
 msgstr ""
 
-#: src/Gateways/Gateway.php:1112
+#: src/Gateways/Gateway.php:1363
 msgid "Minimum amount adjustment"
 msgstr ""
 
