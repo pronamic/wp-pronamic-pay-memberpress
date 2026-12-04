@@ -13,6 +13,7 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 - Modernized code with Rector to PHP 8.3.
 - Requires WordPress 6.8 or higher. Removed dead code from the gateway, the unused `email` and `sandbox` gateway settings and the unused `Extension::SLUG` constant, and updated the repository URLs in `composer.json` and `package.json` ([#103](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/103)).
 - Marked the gateways for Bitcoin, Direct Debit via SOFORT, Giropay and SOFORT Banking as deprecated in their name, such as "Pronamic - Giropay (deprecated)" in the list of gateways in the MemberPress settings, as payment providers no longer offer these payment methods. The gateways stay for existing installations ([#115](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/115)).
+- Requires MemberPress 1.14.4 or higher: the gateway relies on the amount of the first payment that MemberPress stores on the transaction at checkout ([#100](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/100)).
 
 ### Fixed
 
@@ -43,6 +44,7 @@ This projects adheres to [Semantic Versioning](http://semver.org/) and [Keep a C
 - Fixed MemberPress seeing every Pronamic Pay gateway as live. `is_test_mode()` now follows the mode of the Pronamic Pay gateway configuration, for example for the `livemode` value in the usage data of MemberPress ([#101](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/101)).
 - Fixed a refund in the MemberPress admin going to the newest payment of the transaction, also when that payment was not paid, and for the total amount, also when the payment was already partly refunded. The refund now goes to the paid payment, for the amount that is not refunded yet ([#114](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/114)).
 - Fixed a payment method without support for recurring payments, such as Klarna, in3 or bank transfer, being offered for a recurring membership, which left a subscription that can never be collected automatically. The payment method is now left out of the payment methods of a recurring membership, and a payment for a recurring membership fails for such a payment method ([#93](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/93)).
+- Fixed the amount of the first payment of a subscription with a paid trial depending on the invoice of MemberPress being rendered when the payment starts. The gateway now keeps the amount, the tax and the total that MemberPress stores on the first transaction at checkout. A trial of 0 days, which a coupon with a trial override can create, is handled as no trial, as the checkout of MemberPress does ([#100](https://github.com/pronamic/wp-pronamic-pay-memberpress/issues/100)).
 
 ### Added
 

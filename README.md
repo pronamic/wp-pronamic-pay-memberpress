@@ -135,7 +135,7 @@ So why build for MemberPress at all? Because many of our customers run their mem
 
 - WordPress
 - PHP 8.3 or higher
-- [MemberPress](https://memberpress.com/)
+- [MemberPress](https://memberpress.com/) 1.14.4 or higher
 - [Pronamic Pay](https://www.pronamicpay.com/) and an account with a [supported payment provider](https://www.pronamicpay.com/payment-providers/)
 
 ## Getting started
