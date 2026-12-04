@@ -238,7 +238,7 @@ class Gateway extends MeprBaseRealGateway {
 	 */
 	protected function set_defaults() {
 		if ( ! isset( $this->settings ) ) {
-			$this->settings = [];
+			$this->settings = (object) [];
 		}
 
 		$this->settings = (object) array_merge(
@@ -1186,7 +1186,7 @@ class Gateway extends MeprBaseRealGateway {
 	 * Display update account form.
 	 *
 	 * @link https://github.com/wp-premium/memberpress/blob/1.9.21/app/controllers/MeprAccountCtrl.php#L438
-	 * @param string   $sub_id  Subscription ID.
+	 * @param int      $sub_id  Subscription ID.
 	 * @param string[] $errors  Array with errors.
 	 * @param string   $message Update message.
 	 * @return void
@@ -1312,6 +1312,13 @@ class Gateway extends MeprBaseRealGateway {
 			return;
 		}
 
+		/**
+		 * The value of a money object is the value of its number object, a numeric string.
+		 *
+		 * @link https://github.com/pronamic/wp-money/blob/v2.5.0/src/Money.php#L180-L187
+		 * @link https://github.com/pronamic/wp-number/blob/v1.4.1/src/Number.php#L120-L128
+		 * @var numeric-string $current_total_value
+		 */
 		$current_total_value = $current_total->get_value();
 
 		if ( $current_total_value >= $minimum_amount ) {
